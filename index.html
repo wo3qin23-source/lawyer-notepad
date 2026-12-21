@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+<meta name="theme-color" content="#0B0E14">
+<meta name="app-version" content="v2.0.0">
+<title>律师记事本 v2.0.0 · 离线单文件版</title>
+<style>
+:root{
+  --bg:#0B0E14;
+  --card:#131823;
+  --card-sub:#1A2130;
+  --input-bg:#141A26;
+  --text:#F8FAFC;
+  --text-sub:#CBD5E1;
+  --text-muted:#94A3B8;
+  --ice:#7DD3FC;
+  --silver:#F1F5F9;
+  --urgent:#FCA5A5;
+  --ok:#86EFAC;
+  --border:rgba(255,255,255,0.10);
+  --border-hi:rgba(255,255,255,0.18);
+  --font-ui:"PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --font-num:"Inter","Manrope","SF Pro Display","PingFang SC",system-ui,sans-serif;
+  --nav-h:54px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,textarea,select{font:inherit;color:inherit;background:none;border:0;outline:none}
+button{cursor:pointer}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
+
+.app{min-height:100dvh;display:flex;flex-direction:column;transition:opacity .2s ease}
+body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
+
+/* ===== Top Navigation ===== */
+.topbar{
+  position:sticky;top:0;z-index:40;height:var(--nav-h);
+  padding:8px clamp(14px,2.5vw,32px) 6px;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
+  background:rgba(11,14,20,.92);border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.brand{justify-self:start;display:inline-flex;align-items:center;gap:9px;padding:3px 8px 3px 3px;border-radius:999px}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--silver);color:var(--bg);display:grid;place-items:center;flex:none}
+.brand-name{font-size:14.5px;font-weight:600;color:var(--text);white-space:nowrap}
+.app-ver{font-size:10.5px;font-weight:500;line-height:1;color:var(--text-sub);border:1px solid var(--border-hi);border-radius:999px;padding:3px 6px;letter-spacing:.02em;flex:none;white-space:nowrap}
+.nav-pills{
+  justify-self:center;display:inline-flex;align-items:center;gap:3px;
+  padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--border);
+}
+.nav-pill{
+  height:32px;padding:0 16px;border-radius:999px;font-size:13.5px;color:var(--text-sub);
+  transition:background .15s,color .15s;white-space:nowrap;
+}
+.nav-pill:hover{color:var(--text)}
+.nav-pill.active{background:var(--silver);color:var(--bg);font-weight:600}
+.nav-actions{justify-self:end;display:inline-flex;align-items:center;gap:8px}
+.icon-btn{
+  position:relative;width:34px;height:34px;border-radius:50%;
+  display:grid;place-items:center;color:var(--text-sub);
+  background:var(--card);border:1px solid var(--border);transition:all .15s;
+}
+.icon-btn:hover{color:var(--text);border-color:var(--border-hi)}
+.icon-btn .dot{position:absolute;top:6px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--urgent);display:none}
+.icon-btn .dot.show{display:block}
+
+/* ===== Main Container ===== */
+.main-wrap{
+  flex:1;width:100%;max-width:1360px;margin:0 auto;
+  padding:16px clamp(14px,2.5vw,32px) 28px;
+  display:flex;flex-direction:column;
+}
+.view{display:none;flex:1;flex-direction:column;gap:14px}
+.view.active{display:flex}
+
+/* ===== Shared Card ===== */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-title{font-size:15px;font-weight:600;color:var(--text)}
+.card-sub{font-size:12.5px;color:var(--text-muted)}
+.card-link{font-size:12.5px;color:var(--ice);padding:3px 8px;border-radius:8px}
+.card-link:hover{background:rgba(125,211,252,.10)}
+.empty-box{
+  padding:18px 16px;text-align:center;color:var(--text-muted);font-size:13.5px;
+  background:var(--card-sub);border-radius:12px;border:1px dashed var(--border);
+}
+.row-item{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:11px 13px;border-radius:12px;background:var(--card-sub);
+  border:1px solid rgba(255,255,255,.06);transition:border-color .15s;
+}
+.row-item:hover{border-color:var(--border-hi)}
+.row-title{font-size:13.5px;color:var(--text);font-weight:500;line-height:1.45}
+.row-meta{font-size:12px;color:var(--text-sub);margin-top:3px}
+.tag{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+  font-size:11.5px;font-weight:500;white-space:nowrap;flex:none;
+  color:var(--ice);background:rgba(125,211,252,.14);border:1px solid rgba(125,211,252,.22);
+}
+.tag.urgent{color:var(--urgent);background:rgba(252,165,165,.14);border-color:rgba(252,165,165,.25)}
+.tag.ok{color:var(--ok);background:rgba(134,239,172,.12);border-color:rgba(134,239,172,.22)}
+.tag.muted{color:var(--text-sub);background:rgba(255,255,255,.07);border-color:var(--border)}
+
+/* ===== OVERVIEW (总览) ===== */
+.ov-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:6px 0 4px}
+.ov-greet{font-size:24px;font-weight:600;color:var(--text)}
+.ov-date{font-size:13px;color:var(--text-sub);margin-top:2px}
+.ov-clock{font-family:var(--font-num);font-size:40px;font-weight:300;font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:-.03em}
+.ov-clock sup{font-size:15px;color:var(--text-sub);margin-left:3px}
+.ov-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+
+/* ===== RECORD VIEW (记录 — Upper Half: 今日安排 + 临近期限) ===== */
+.record-shell{
+  flex:1;width:100%;max-width:860px;margin:0 auto;
+  display:flex;flex-direction:column;gap:14px;padding-bottom:96px;
+}
+.agenda-panel{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.agenda-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agenda-title{font-size:14px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+.agenda-compact-empty{font-size:13px;color:var(--text-sub);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agenda-list{display:flex;flex-direction:column;gap:8px}
+.agenda-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;border-radius:11px;background:var(--card-sub);border:1px solid rgba(255,255,255,.06);
+}
+.agenda-row-main{min-width:0;flex:1}
+.agenda-row-t{font-size:13.5px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agenda-row-m{font-size:12px;color:var(--text-sub);margin-top:2px}
+
+/* Message Stream + Full Structured Archive Echo */
+.rec-stream{display:flex;flex-direction:column;gap:12px}
+.msg-card{
+  padding:14px 16px;border-radius:16px;background:var(--card);
+  border:1px solid var(--border);display:flex;flex-direction:column;gap:10px;
+}
+.msg-text{font-size:14.5px;color:var(--text);white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.echo-box{
+  padding:10px 12px;border-radius:12px;background:var(--card-sub);
+  border:1px solid rgba(125,211,252,.20);display:flex;flex-direction:column;gap:6px;
+}
+.echo-row{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:1.5;flex-wrap:wrap}
+.echo-k{color:var(--text-muted);font-size:12px;min-width:44px;flex:none;font-weight:500}
+.echo-v{color:var(--text);flex:1;min-width:0}
+.echo-case-btn{color:var(--ice);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.echo-events{display:flex;flex-wrap:wrap;gap:6px}
+.echo-ev-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;
+  background:rgba(125,211,252,.12);border:1px solid rgba(125,211,252,.24);
+  color:var(--text);font-size:12.5px;
+}
+.echo-ev-pill b{color:var(--ice);font-weight:600}
+.msg-reply{
+  padding:10px 12px;border-radius:11px;background:rgba(125,211,252,.08);
+  border-left:3px solid var(--ice);font-size:13px;color:var(--text-sub);white-space:pre-wrap;
+}
+.msg-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  font-size:12px;color:var(--text-muted);
+}
+.msg-meta-left{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.msg-op{font-size:12px;color:var(--text-muted);padding:2px 6px;border-radius:6px}
+.msg-op:hover{color:var(--urgent);background:rgba(252,165,165,.10)}
+
+/* Inline Confirmation Card */
+.conf-box{
+  padding:11px 13px;border-radius:12px;background:rgba(252,165,165,.08);
+  border:1px solid rgba(252,165,165,.28);display:flex;flex-direction:column;gap:8px;
+}
+.conf-q{font-size:13px;color:var(--text)}
+.conf-btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn-pri{padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--silver);color:var(--bg)}
+.btn-sec{padding:6px 14px;border-radius:999px;font-size:12.5px;color:var(--text-sub);background:var(--card-sub);border:1px solid var(--border)}
+.btn-sec:hover{color:var(--text);border-color:var(--border-hi)}
+
+/* Bottom Input Dock */
+.rec-dock{
+  position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);z-index:30;width:min(860px,calc(100vw - 24px));
+  display:flex;flex-direction:column;gap:8px;
+}
+.rec-dock-bar{
+  width:100%;display:flex;align-items:center;gap:8px;
+  padding:7px 8px 7px 10px;border-radius:999px;
+  background:var(--card);border:1px solid var(--border-hi);
+  box-shadow:0 12px 32px rgba(0,0,0,.55);
+}
+.dock-sub-btn{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--text-sub)}
+.dock-sub-btn:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.dock-input{flex:1;min-width:0;max-height:92px;resize:none;padding:8px 6px;font-size:14.5px;color:var(--text);line-height:1.4}
+.dock-input::placeholder{color:var(--text-muted)}
+.dock-send{height:36px;padding:0 15px;border-radius:999px;flex:none;background:var(--ice);color:var(--bg);font-size:13px;font-weight:600;display:none}
+.dock-send.show{display:inline-flex;align-items:center}
+.voice-fab{
+  width:44px;height:44px;border-radius:50%;flex:none;
+  background:linear-gradient(145deg,var(--silver),var(--ice));color:var(--bg);
+  display:grid;place-items:center;box-shadow:0 0 18px rgba(125,211,252,.28);
+}
+.voice-fab:active{transform:scale(.95)}
+.rec-files-preview{display:none;gap:6px;flex-wrap:wrap;padding:6px 12px;border-radius:12px;background:var(--card);border:1px solid var(--border)}
+.rec-files-preview.show{display:flex}
+
+/* ===== NOTEPAD (记事本 — ZERO Voice Buttons) ===== */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-title{font-size:20px;font-weight:600;color:var(--text)}
+.page-sub{font-size:13px;color:var(--text-sub);margin-top:2px}
+.filter-pills{display:flex;gap:6px;flex-wrap:wrap}
+.fpill{
+  padding:6px 13px;border-radius:999px;font-size:13px;color:var(--text-sub);
+  background:var(--card);border:1px solid var(--border);
+}
+.fpill.active{background:var(--silver);color:var(--bg);border-color:transparent;font-weight:600}
+.np-layout{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
+.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.case-card{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left;transition:border-color .15s;
+}
+.case-card:hover{border-color:var(--ice)}
+.case-title{font-size:15.5px;font-weight:600;color:var(--text)}
+.case-meta-line{font-size:12.5px;color:var(--ice)}
+.case-sum{font-size:13px;color:var(--text-sub);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.case-foot{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border)}
+
+.todo-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:11px;background:var(--card-sub)}
+.todo-chk{width:18px;height:18px;margin-top:2px;border-radius:5px;flex:none;border:1.5px solid var(--text-sub);display:grid;place-items:center;font-size:12px}
+.todo-chk.done{background:var(--ice);border-color:var(--ice);color:var(--bg)}
+.todo-txt{font-size:13.5px;color:var(--text);flex:1}
+.todo-txt.done{color:var(--text-muted);text-decoration:line-through}
+
+/* ===== CALENDAR (Fix #4: Day Cells Show Event Title Previews, NOT Dots!) ===== */
+.cal-layout{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+.cal-nav{display:flex;align-items:center;gap:8px}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-bottom:4px}
+.cal-weekdays span{font-size:12px;font-weight:500;color:var(--text-sub);padding:4px 0}
+.cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-cell{
+  min-height:86px;padding:5px 4px;border-radius:10px;
+  background:var(--card-sub);border:1px solid rgba(255,255,255,.05);
+  display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;
+  overflow:hidden;transition:border-color .15s,background .15s;
+}
+.cal-cell:hover{border-color:var(--border-hi)}
+.cal-cell.out{opacity:.42}
+.cal-cell.sel{border-color:var(--ice);background:rgba(125,211,252,.10)}
+.cal-day-num{
+  font-family:var(--font-num);font-size:12px;font-weight:600;color:var(--text-sub);
+  display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+}
+.cal-cell.today .cal-day-num{background:var(--silver);color:var(--bg)}
+.cal-ev-preview{
+  font-size:11px;line-height:1.3;padding:2px 4px;border-radius:5px;
+  background:rgba(125,211,252,.16);color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cal-ev-preview.deadline{background:rgba(252,165,165,.18);color:#FEE2E2}
+.cal-ev-more{font-size:10.5px;color:var(--text-muted);padding-left:3px}
+
+/* ===== LEDGER ===== */
+.led-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.led-stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+.led-stat-lbl{font-size:12.5px;color:var(--text-sub)}
+.led-stat-val{font-family:var(--font-num);font-size:26px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--text);margin-top:4px}
+.led-stat-val.ice{color:var(--ice)}
+.led-stat-val.urgent{color:var(--urgent)}
+
+/* ===== Modals ===== */
+.modal-bg{position:fixed;inset:0;z-index:80;background:rgba(7,10,16,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{width:min(580px,100%);max-height:86dvh;overflow:auto;background:var(--card);border:1px solid var(--border-hi);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-title{font-size:16px;font-weight:600;color:var(--text)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12.5px;color:var(--text-sub)}
+.field input{padding:9px 12px;border-radius:10px;background:var(--input-bg);border:1px solid var(--border-hi);color:var(--text);font-size:13.5px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border-radius:12px;background:var(--card-sub)}
+
+/* ===== Full-Screen Pure Voice Waveform (Clean Dark #0B0E14, No Moon) ===== */
+.voice-stage{
+  position:fixed;inset:0;z-index:9999;background:var(--bg);
+  display:none;flex-direction:column;align-items:center;justify-content:center;touch-action:none;
+}
+.voice-stage.open{display:flex}
+.voice-wave-hit{width:clamp(260px,76vw,900px);height:190px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#voiceCanvas{width:100%;height:100%;display:block}
+.voice-err{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:min(340px,86vw);text-align:center;font-size:13px;color:var(--text-sub);background:var(--card);border:1px solid var(--border-hi);padding:10px 16px;border-radius:999px;display:none}
+.voice-err.show{display:block}
+.voice-cancel-a11y{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text-muted)}
+.voice-cancel-a11y:hover{color:var(--text);background:rgba(255,255,255,.08)}
+
+.toast{
+  position:fixed;left:50%;top:62px;transform:translateX(-50%) translateY(-6px);z-index:120;
+  padding:8px 16px;border-radius:999px;font-size:13px;background:var(--card-sub);
+  border:1px solid var(--border-hi);color:var(--text);opacity:0;pointer-events:none;transition:all .18s;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:1080px){
+  .ov-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .np-layout,.cal-layout{grid-template-columns:1fr}
+}
+@media (max-width:899px){
+  :root{--nav-h:94px}
+  .topbar{height:auto;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;grid-template-columns:1fr auto;grid-template-rows:auto auto;row-gap:8px}
+  .brand{grid-column:1;grid-row:1}
+  .nav-actions{grid-column:2;grid-row:1}
+  .nav-pills{grid-column:1 / -1;grid-row:2;width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+  .nav-pill{padding:0 4px;text-align:center;height:34px}
+  .main-wrap{padding:12px 12px 20px}
+  .ov-grid,.led-stats{grid-template-columns:1fr}
+  .cal-panel{padding:12px 6px}
+  .cal-grid{gap:3px}
+  .cal-cell{min-height:70px;padding:4px 2px;border-radius:8px}
+  .cal-ev-preview{font-size:9.5px;line-height:1.2;padding:2px 3px;white-space:normal;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .rec-dock{width:calc(100vw - 20px);bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <button class="brand" id="btnBrandOverview" type="button" title="返回总览">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M6 7l-2.5 6a3 3 0 0 0 5 0L6 7Z"/><path d="M18 7l-2.5 6a3 3 0 0 0 5 0L18 7Z"/><path d="M8 21h8"/></svg>
+      </span>
+      <span class="brand-name">律师记事本</span>
+      <span class="app-ver" id="appVersionBadge" title="当前版本">v2.0.0</span>
+    </button>
+
+    <nav class="nav-pills" aria-label="主导航">
+      <button class="nav-pill" data-view="record" type="button">记录</button>
+      <button class="nav-pill" data-view="notepad" type="button">记事本</button>
+      <button class="nav-pill" data-view="calendar" type="button">日历</button>
+      <button class="nav-pill" data-view="ledger" type="button">账目</button>
+    </nav>
+
+    <div class="nav-actions">
+      <button class="icon-btn" id="btnSearch" type="button" aria-label="搜索" title="搜索">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <button class="icon-btn" id="btnRemind" type="button" aria-label="提醒" title="提醒">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="dot" id="remDot"></span>
+      </button>
+      <button class="icon-btn" id="btnSettings" type="button" aria-label="设置" title="设置">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- 1. OVERVIEW (总览) -->
+    <section class="view" id="view-overview">
+      <div class="ov-top">
+        <div>
+          <h1 class="ov-greet" id="ovGreeting">下午好，律师</h1>
+          <div class="ov-date" id="ovDate">—</div>
+        </div>
+        <div class="ov-clock" id="ovClock">00:00<sup>00</sup></div>
+      </div>
+      <div class="ov-grid">
+        <article class="card">
+          <div class="card-head"><h2 class="card-title">今日安排</h2><button class="card-link" data-go="calendar" type="button">日历</button></div>
+          <div id="ovTodayList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2 class="card-title" id="ovCaseHead">案件动态</h2><button class="card-link" data-go="notepad" type="button">记事本</button></div>
+          <div id="ovCaseList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2 class="card-title">待办事项</h2><button class="card-link" data-go="record" type="button">去记录</button></div>
+          <div id="ovTodoList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2 class="card-title">账目概览</h2><button class="card-link" data-go="ledger" type="button">账目</button></div>
+          <div id="ovLedgerBox" style="display:flex;flex-direction:column;gap:10px"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. RECORD (记录 — Upper Half: 今日安排 + 临近期限) -->
+    <section class="view" id="view-record">
+      <div class="record-shell">
+        <section class="agenda-panel" id="recAgendaPanel"></section>
+        <div class="rec-stream" id="recStream"></div>
+      </div>
+
+      <div class="rec-dock" id="recDock">
+        <div class="rec-files-preview" id="recFilesPreview"></div>
+        <div class="rec-dock-bar">
+          <input type="file" id="fileInput" multiple hidden accept="image/*,application/pdf,.txt,.doc,.docx">
+          <button class="dock-sub-btn" id="btnAttach" type="button" aria-label="添加附件" title="添加附件">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <textarea class="dock-input" id="msgInput" rows="1" placeholder="输入或说出案件进展、开庭、举证期限、收付款…"></textarea>
+          <button class="dock-send" id="btnSend" type="button">发送</button>
+          <button class="voice-fab" id="btnVoiceMain" type="button" aria-label="语音记录" title="语音记录">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. NOTEPAD (记事本 — ZERO Voice Buttons) -->
+    <section class="view" id="view-notepad">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">记事本</h1>
+          <div class="page-sub">自动按「当事人 + 案由」建立案件文件夹并同步记录、日程与待办</div>
+        </div>
+        <div class="filter-pills" id="npFilters"></div>
+      </div>
+      <div class="np-layout">
+        <div class="case-grid" id="npCases"></div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <article class="card">
+            <div class="card-head"><h2 class="card-title">案件待办</h2></div>
+            <div id="npCaseTodos" style="display:flex;flex-direction:column;gap:8px"></div>
+          </article>
+          <article class="card">
+            <div class="card-head"><h2 class="card-title">个人事务</h2></div>
+            <div id="npPersonalTodos" style="display:flex;flex-direction:column;gap:8px"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CALENDAR (日历 — Day Cells Show Event Title Previews) -->
+    <section class="view" id="view-calendar">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="calTitle">日历</h1>
+          <div class="page-sub">开庭、约见、举证与上诉期限</div>
+        </div>
+        <div class="cal-nav">
+          <button class="btn-sec" id="calPrev" type="button">上月</button>
+          <button class="btn-sec" id="calToday" type="button">今天</button>
+          <button class="btn-sec" id="calNext" type="button">下月</button>
+        </div>
+      </div>
+      <div class="cal-layout">
+        <article class="card">
+          <div class="cal-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+          <div class="cal-days" id="calGrid"></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2 class="card-title" id="calDayTitle">当日安排</h2></div>
+          <div id="calDayList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. LEDGER (账目) -->
+    <section class="view" id="view-ledger">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">账目</h1>
+          <div class="page-sub">已收款、未收/待确认与律所支出</div>
+        </div>
+      </div>
+      <div class="led-stats" id="ledStats"></div>
+      <article class="card">
+        <div class="card-head"><h2 class="card-title">收支明细</h2></div>
+        <div id="ledList" style="display:flex;flex-direction:column;gap:8px"></div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<!-- Full-Screen Pure Voice Waveform (Clean #0B0E14, No Moon) -->
+<div class="voice-stage" id="voiceStage" aria-hidden="true">
+  <div class="voice-wave-hit" id="voiceWaveHit" role="button" tabindex="0" aria-label="点击声波结束录音并保存">
+    <canvas id="voiceCanvas"></canvas>
+  </div>
+  <div class="voice-err" id="voiceErr"></div>
+  <button class="voice-cancel-a11y" id="btnVoiceCancel" type="button" aria-label="取消录音" title="取消录音">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+  </button>
+</div>
+
+<!-- SEARCH MODAL -->
+<div class="modal-bg" id="modalSearch">
+  <div class="modal">
+    <div class="modal-head"><h2 class="modal-title">搜索记录与案件</h2><button class="btn-sec" data-close="modalSearch" type="button">关闭</button></div>
+    <div class="field"><input id="searchInput" type="search" placeholder="输入案号、当事人、法院、案由或关键词…"></div>
+    <div id="searchResults" style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto"></div>
+  </div>
+</div>
+
+<!-- REMINDERS MODAL -->
+<div class="modal-bg" id="modalRemind">
+  <div class="modal">
+    <div class="modal-head"><h2 class="modal-title">临近提醒与待确认</h2><button class="btn-sec" data-close="modalRemind" type="button">关闭</button></div>
+    <div id="remindList" style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="modalSettings">
+  <div class="modal">
+    <div class="modal-head"><h2 class="modal-title">设置与数据备份</h2><button class="btn-sec" data-close="modalSettings" type="button">关闭</button></div>
+    <div class="set-row" id="rowAppVersion">
+      <div><div style="font-size:13.5px;font-weight:500">版本</div><div style="font-size:12px;color:var(--text-sub)" id="setAppVersion">律师记事本 v2.0.0 · 单文件离线版</div></div>
+    </div>
+    <div class="set-row" id="rowServerMode">
+      <div><div style="font-size:13.5px;font-weight:500">运行模式</div><div style="font-size:12px;color:var(--text-sub)" id="setModeText">—</div></div>
+    </div>
+    <div id="serverSettingsFields" style="display:flex;flex-direction:column;gap:10px">
+      <div class="set-row">
+        <div><div style="font-size:13.5px">云端 AI 增强</div><div style="font-size:12px;color:var(--text-sub)" id="setBudgetMeta">本地规则 · ¥0.00 / ¥30</div></div>
+        <input type="checkbox" id="setCloudAi" style="width:18px;height:18px;accent-color:var(--ice)">
+      </div>
+      <div class="field"><label>月度预算上限（元）</label><input id="setBudget" type="number" min="0" max="500" value="30"></div>
+      <div class="field"><label>模型接口地址（OpenAI 兼容）</label><input id="setBaseUrl" type="text" placeholder="https://api.deepseek.com/v1"></div>
+      <div class="field"><label>模型名称</label><input id="setModel" type="text" placeholder="deepseek-chat"></div>
+      <div><button class="btn-pri" id="btnSaveSettings" type="button">保存设置</button></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border)">
+      <button class="btn-sec" id="btnExportJson" type="button">导出 JSON 备份</button>
+      <button class="btn-sec" id="btnImportJson" type="button">导入 JSON 备份</button>
+      <input type="file" id="importFileInput" accept="application/json,.json" hidden>
+      <button class="btn-sec" id="btnNotifyPerm" type="button">开启浏览器提醒</button>
+    </div>
+  </div>
+</div>
+
+<!-- CASE DETAIL MODAL -->
+<div class="modal-bg" id="modalCase">
+  <div class="modal" style="width:min(680px,100%)">
+    <div class="modal-head">
+      <div><h2 class="modal-title" id="caseDetailTitle">案件详情</h2><div style="font-size:12.5px;color:var(--text-sub);margin-top:2px" id="caseDetailMeta"></div></div>
+      <button class="btn-sec" data-close="modalCase" type="button">关闭</button>
+    </div>
+    <div id="caseDetailBody" style="display:flex;flex-direction:column;gap:10px;max-height:66vh;overflow:auto"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const STANDALONE_MODE = true;
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const formatYmd = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  const addDays = (base, days) => { const d = new Date(base.getFullYear(), base.getMonth(), base.getDate()); d.setDate(d.getDate() + days); return d; };
+  const todayYmd = () => formatYmd(new Date());
+  const fmtTime = iso => { if(!iso) return ''; const d = new Date(iso); return isNaN(d) ? String(iso).slice(11,16) : (pad(d.getHours()) + ':' + pad(d.getMinutes())); };
+  const fmtDate = iso => { if(!iso) return ''; const d = new Date(iso); return isNaN(d) ? String(iso).slice(0,10) : formatYmd(d); };
+  const fmtMoney = n => '¥' + Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const daysBetween = (ymdA, ymdB) => {
+    const a = new Date(ymdA + 'T00:00:00');
+    const b = new Date(ymdB + 'T00:00:00');
+    return Math.round((b - a) / 86400000);
+  };
+
+  /* ===== Shared Local Rule Engine (100% Parity with Server extractor.js + classifier.js) ===== */
+  const CN_DIGIT = { 零:0, 一:1, 二:2, 两:2, 俩:2, 三:3, 四:4, 五:5, 六:6, 七:7, 八:8, 九:9 };
+  const WEEKDAY_MAP = { 一:0, 二:1, 三:2, 四:3, 五:4, 六:5, 日:6, 天:6 };
+
+  function parseCnNum(str){
+    if(str == null) return null;
+    const s = String(str).replace(/[,，\s]/g, '');
+    if(/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
+    const mw = s.match(/^(\d+(?:\.\d+)?)万$/); if(mw) return Number(mw[1]) * 10000;
+    const mk = s.match(/^(\d+(?:\.\d+)?)千$/); if(mk) return Number(mk[1]) * 1000;
+    let total = 0, section = 0, num = 0, any = false;
+    for(let i = 0; i < s.length; i++){
+      const ch = s[i];
+      if(ch in CN_DIGIT){ num = CN_DIGIT[ch]; any = true; }
+      else if(ch === '十'){ section += (num === 0 ? 1 : num) * 10; num = 0; any = true; }
+      else if(ch === '百'){ section += num * 100; num = 0; any = true; }
+      else if(ch === '千'){ section += num * 1000; num = 0; any = true; }
+      else if(ch === '万'){ section = (section + num) * 10000; total += section; section = 0; num = 0; any = true; }
+    }
+    if(!any) return null;
+    if(num > 0){
+      if(s.endsWith('千' + s[s.length - 1])) section += num * 100;
+      else if(s.endsWith('万' + s[s.length - 1])) total += num * 1000;
+      else section += num;
+    }
+    return total + section;
+  }
+
+  function parseTime(text){
+    const m1 = text.match(/(上午|早上|早|中午|下午|晚上|晚)?\s*(\d{1,2})[:：](\d{2})/);
+    if(m1){
+      let h = Number(m1[2]);
+      if((m1[1] === '下午' || m1[1] === '晚上' || m1[1] === '晚') && h < 12) h += 12;
+      return pad(h) + ':' + m1[3];
+    }
+    const m2 = text.match(/(上午|早上|早|中午|下午|晚上|晚)?\s*([零一二两三四五六七八九十\d]{1,3})点(?:([零一二两三四五六七八九十\d]{1,3})分|半)?/);
+    if(m2){
+      let h = parseCnNum(m2[2]);
+      if(h != null && h >= 0 && h <= 24){
+        if((m2[1] === '下午' || m2[1] === '晚上' || m2[1] === '晚') && h < 12) h += 12;
+        if(m2[1] === '中午' && h < 11) h += 12;
+        let min = '00';
+        if(m2[0].indexOf('半') !== -1) min = '30';
+        else if(m2[3]){ const mv = parseCnNum(m2[3]); if(mv != null) min = pad(mv); }
+        return pad(h) + ':' + min;
+      }
+    }
+    return '';
+  }
+
+  function parseDate(text, now){
+    now = now || new Date();
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const curMonIdx = (base.getDay() + 6) % 7;
+    const mFull = text.match(/(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})[日号]?/);
+    if(mFull) return mFull[1] + '-' + pad(mFull[2]) + '-' + pad(mFull[3]);
+    const mMd = text.match(/(\d{1,2})月(\d{1,2})[日号]/);
+    if(mMd) return base.getFullYear() + '-' + pad(mMd[1]) + '-' + pad(mMd[2]);
+    const mNm = text.match(/下个?月(\d{1,2})[日号]/);
+    if(mNm) return formatYmd(new Date(base.getFullYear(), base.getMonth() + 1, Number(mNm[1])));
+    const mTm = text.match(/本月(\d{1,2})[日号]/);
+    if(mTm) return formatYmd(new Date(base.getFullYear(), base.getMonth(), Number(mTm[1])));
+    const mNw = text.match(/下(?:周|星期)([一二三四五六日天])/);
+    if(mNw) return formatYmd(addDays(base, (7 - curMonIdx) + WEEKDAY_MAP[mNw[1]]));
+    const mTw = text.match(/(?:本|这)(?:周|星期)([一二三四五六日天])/);
+    if(mTw) return formatYmd(addDays(base, WEEKDAY_MAP[mTw[1]] - curMonIdx));
+    const mW = text.match(/(?:周|星期)([一二三四五六日天])/);
+    if(mW){ let diff = WEEKDAY_MAP[mW[1]] - curMonIdx; if(diff < 0) diff += 7; return formatYmd(addDays(base, diff)); }
+    if(/大后天/.test(text)) return formatYmd(addDays(base, 3));
+    if(/后天/.test(text)) return formatYmd(addDays(base, 2));
+    if(/明天|明日/.test(text)) return formatYmd(addDays(base, 1));
+    if(/今天|今日/.test(text)) return formatYmd(base);
+    if(/月底/.test(text)) return formatYmd(new Date(base.getFullYear(), base.getMonth() + 1, 0));
+    return null;
+  }
+
+  function detectEventKind(cl){
+    if(/开庭/.test(cl) && !/开完庭/.test(cl)) return '开庭';
+    if(/举证期限|举证截止|举证/.test(cl)) return '举证期限';
+    if(/上诉期限|上诉截止|上诉/.test(cl)) return '上诉期限';
+    if(/答辩期限|答辩截止|答辩/.test(cl)) return '答辩期限';
+    if(/提交证据|补交证据|补充证据|交证据|质证/.test(cl)) return '提交证据';
+    if(/会见|看守所/.test(cl)) return '会见';
+    if(/约见|约[\u4e00-\u9fa5]{2,3}|见面|面谈/.test(cl)) return '约见当事人';
+    if(/调解/.test(cl)) return '调解';
+    if(/保全|查封/.test(cl)) return '保全';
+    if(/执行/.test(cl)) return '执行';
+    if(/听证/.test(cl)) return '听证';
+    if(/宣判/.test(cl)) return '宣判';
+    if(/提醒/.test(cl)) return '日程提醒';
+    return null;
+  }
+
+  function localProcessMessage(text, now){
+    now = now || new Date();
+    const t = String(text || '').trim();
+    const nowIso = now.toISOString();
+    const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+
+    const caseNoM = t.match(/[（(]\d{4}[）)][\u4e00-\u9fa5\d]{1,12}\d+号/);
+    const caseNo = caseNoM ? caseNoM[0].replace(/（/g, '(').replace(/）/g, ')') : null;
+    const courtM = t.match(/[\u4e00-\u9fa5]{2,16}(?:高级|中级|基层|海事|互联网|铁路运输)?(?:人民)?法院/);
+    const court = courtM ? courtM[0].replace(/^(?:在|去|到|于|向|经|由)/, '') : null;
+    const causeM = t.match(/((?:建设工程施工|民间借贷|买卖合同|借款合同|租赁合同|劳动争议|离婚|股权转让|物业服务|金融借款|交通事故责任|侵权责任|合同|买卖|借款|租赁|劳动|继承|担保|保险|知识产权|侵害|名誉权|追偿权|不当得利|刑事|行政复议|行政处罚|行政)[\u4e00-\u9fa5]{0,6}?(?:纠纷|争议|案))/);
+    const cause = causeM ? causeM[1] : null;
+
+    const stopW = new Set(['今天','明天','后天','昨天','上午','下午','晚上','法官','对方','律师','案件','案子','合同','银行','最近','这个','那个','我们','他们','自己','一下','什么','哪些','已经','现在','结果','剩下','另外','下班','周末','民事','刑事','行政','非诉','法院','开庭','举证','上诉','提交','证据','期限']);
+    const names = [];
+    const nameRes = [
+      /(?:^|[\s，,。；;号])([\u4e00-\u9fa5]{2,3}?)(?:建设工程|民间借贷|买卖合同|借款合同|租赁合同|劳动争议|离婚|股权|物业|金融|交通|侵权|买卖|借款|租赁|劳动|合同|继承|纠纷|争议)/g,
+      /(?:当事人|原告|被告|约见|约|联系|找|收到|跟|和)([\u4e00-\u9fa5]{2,3})(?:的|律师费|代理费|诉|在|聊|案|说|转)/g,
+      /(?:约|见|约见)([\u4e00-\u9fa5]{2,3})(?:[。，,\s]|$)/g
+    ];
+    for(const re of nameRes){
+      let m;
+      while((m = re.exec(t)) !== null){
+        let n = m[1];
+        if(n && n.length === 3 && /^[天日晚上下午昨今明后在去到]/.test(n)) n = n.slice(1);
+        if(n && n.length >= 2 && !stopW.has(n) && names.indexOf(n) === -1) names.push(n);
+      }
+    }
+    const party = names[0] || null;
+
+    let category = '待归类';
+    if(/民初|民终|民再|民事|借款|合同|离婚|侵权|劳动|买卖|租赁|债务|赔偿|借贷|继承|物业|股权|纠纷/.test(t + (caseNo || ''))) category = '民事';
+    else if(/刑初|刑终|刑事|取保|会见|看守所|起诉意见|公诉|侦查/.test(t + (caseNo || ''))) category = '刑事';
+    else if(/行初|行终|行政|复议|处罚|听证/.test(t + (caseNo || ''))) category = '行政';
+    else if(/非诉|顾问|审合同|合规|尽调|发律师函/.test(t + (caseNo || ''))) category = '非诉';
+
+    const legalSig = /(案子|案件|开庭|法官|法院|律师费|代理费|当事人|举证|上诉|起诉|原告|被告|合同|纠纷|反悔|转.*万|欠我|民初|刑初|行终|非诉|约见|会见|调解|保全|执行)/;
+    const persSig = /(回家|买菜|水果|给孩子|孩子|超市|牛奶|外卖|健身|看电影|取快递|干洗|水电费|物业费|交房租|修车|洗车|理发|下班|周末|买)/;
+    const isPersonal = !caseNo && !court && !cause && !legalSig.test(t) && persSig.test(t);
+
+    if(isPersonal){
+      const parts = t.split(/[，,。；;、]|另外|顺便|还有|以及/).map(s => s.trim()).filter(Boolean);
+      const todos = parts.map(p => ({ id: 'td_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), message_id: msgId, case_id: null, title: p.replace(/^(下班|记得|别忘了|晚上|明天|今天|顺便)/,'').trim() || p, due_date: null, is_personal: 1, done: 0, created_at: nowIso }));
+      for(const td of todos) state.todos.unshift(td);
+      state.messages.push({ id: msgId, text: t, status: '已归档', intent: 'record', category: '生活待办', case_id: null, case_title: '', extracted: { is_personal: true, todos: todos, events: [] }, chips: [{ label: '生活待办' }], created_at: nowIso });
+      saveCache(); renderAll(); return;
+    }
+
+    // Auto-create / match case folder named 当事人+案由
+    let caseObj = null;
+    let caseTitle = '';
+    if(party && cause) caseTitle = cause.indexOf(party) !== -1 ? cause : (party + cause);
+    else if(party) caseTitle = party + '案件';
+    else if(cause) caseTitle = cause;
+    else if(caseNo) caseTitle = caseNo;
+
+    if(caseTitle){
+      caseObj = state.cases.find(c => (caseNo && c.case_no === caseNo) || c.title === caseTitle || (party && c.title && c.title.indexOf(party) === 0 && (!cause || c.title.indexOf(cause) !== -1)));
+      if(caseObj){
+        caseObj.last_activity_at = nowIso;
+        caseObj.last_summary = t.slice(0, 80);
+        if(court && !caseObj.court) caseObj.court = court;
+        if(caseNo && !caseObj.case_no) caseObj.case_no = caseNo;
+      }else{
+        caseObj = { id: 'case_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), case_no: caseNo || '', title: caseTitle, category: category, court: court || '', parties: names, last_summary: t.slice(0, 80), last_activity_at: nowIso, created_at: nowIso, msg_count: 0 };
+        state.cases.unshift(caseObj);
+      }
+    }
+
+    // Multi-date clause splitting
+    const clauses = t.split(/[，,；;。\n、]+|\s*(?:同时|另外|以及|并且)\s*/).map(s => s.trim()).filter(Boolean);
+    const evs = [];
+    const seen = new Set();
+    for(const cl of clauses){
+      const d = parseDate(cl, now);
+      if(!d) continue;
+      const k = detectEventKind(cl);
+      if(!k) continue;
+      const tm = parseTime(cl);
+      const key = d + '|' + tm + '|' + k;
+      if(seen.has(key)) continue;
+      seen.add(key);
+      const title = k === '约见当事人' ? ('约见' + (party || '当事人')) : (party ? (party + k) : k);
+      const ev = { id: 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), message_id: msgId, case_id: caseObj ? caseObj.id : null, case_title: caseObj ? caseObj.title : '', case_court: court || (caseObj ? caseObj.court : ''), contact_name: party || '', kind: k, title: title, event_date: d, event_time: tm, confirmed: 1, cancelled: 0, created_at: nowIso };
+      evs.push(ev);
+      state.events.push(ev);
+    }
+
+    // Financial extraction
+    let fin = { nature: 'none', amount: null };
+    if(!/(没收到|未收到|没到账|未到账|还没给|未给|答应.*付|承诺.*付)/.test(t)){
+      const incM = t.match(/(?:收到|到账|实收|已收|转来|打来).{0,10}?([零一二两三四五六七八九十百千万\d\.]+)\s*(?:元|块)/);
+      if(incM){
+        const amt = parseCnNum(incM[1]);
+        fin = { nature: 'actual_income', amount: amt, note: '收到款项 ¥' + amt };
+        state.ledger.unshift({ id: 'lg_' + Date.now(), message_id: msgId, case_id: caseObj ? caseObj.id : null, amount: amt, nature: 'actual_income', status: 'confirmed', note: fin.note, created_at: nowIso });
+      }
+    }
+    if(fin.nature === 'none'){
+      const expM = t.match(/(?:支出|垫付|缴纳诉讼费|诉讼费|差旅费|花了).{0,8}?([零一二两三四五六七八九十百千万\d\.]+)\s*(?:元|块)/);
+      if(expM){
+        const amt = parseCnNum(expM[1]);
+        fin = { nature: 'actual_expense', amount: amt, note: '支出/垫付 ¥' + amt };
+        state.ledger.unshift({ id: 'lg_' + Date.now(), message_id: msgId, case_id: caseObj ? caseObj.id : null, amount: amt, nature: 'actual_expense', status: 'confirmed', note: fin.note, created_at: nowIso });
+      }
+    }
+
+    const extracted = { case_no: caseNo, party: party, cause: cause, court: court, category: category, events: evs, financial: fin, todos: [] };
+    state.messages.push({ id: msgId, text: t, status: '已归档', intent: 'record', category: category, case_id: caseObj ? caseObj.id : null, case_title: caseObj ? caseObj.title : '', extracted: extracted, chips: [], created_at: nowIso });
+    recomputeLocalCounts();
+    saveCache();
+    renderAll();
+  }
+
+  function recomputeLocalCounts(){
+    for(const c of state.cases){
+      c.msg_count = state.messages.filter(m => m.case_id === c.id).length;
+    }
+  }
+
+  function localRetractMessage(msgId){
+    const msg = state.messages.find(m => m.id === msgId);
+    const cid = msg ? msg.case_id : null;
+    state.messages = state.messages.filter(m => m.id !== msgId);
+    state.events = state.events.filter(e => e.message_id !== msgId);
+    state.todos = state.todos.filter(t => t.message_id !== msgId);
+    state.ledger = state.ledger.filter(l => l.message_id !== msgId);
+    if(cid && !state.messages.some(m => m.case_id === cid)){
+      state.cases = state.cases.filter(c => c.id !== cid);
+    }
+    recomputeLocalCounts();
+    saveCache();
+    renderAll();
+  }
+
+  /* ===== State & Storage ===== */
+  const state = {
+    view: 'record',
+    online: !STANDALONE_MODE,
+    messages: [],
+    cases: [],
+    events: [],
+    todos: [],
+    ledger: [],
+    confirmations: [],
+    reminders: { upcoming: [], pending_confirmations: [] },
+    budget: { spent_cny: 0, budget_cny: 30 },
+    llm: {},
+    npCat: '全部',
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
+    calSelected: todayYmd(),
+    pendingFiles: [],
+    pollingIds: new Set()
+  };
+
+  function toast(msg){
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function updateClock(){
+    const d = new Date();
+    const h = d.getHours();
+    const greet = h < 12 ? '上午好' : (h < 18 ? '下午好' : '晚上好');
+    const wk = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()];
+    $('#ovGreeting').textContent = greet + '，律师';
+    $('#ovDate').textContent = d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日 · ' + wk;
+    $('#ovClock').innerHTML = pad(h) + ':' + pad(d.getMinutes()) + '<sup>' + pad(d.getSeconds()) + '</sup>';
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  function setView(v){
+    state.view = v;
+    $$('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
+    $$('.nav-pill').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    $('#recDock').style.display = v === 'record' ? 'flex' : 'none';
+  }
+
+  const LS_KEY = STANDALONE_MODE ? 'lawyer_notepad_standalone_v3' : 'lawyer_notepad_v3_cache';
+  function saveCache(){
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        messages: state.messages.slice(-150),
+        cases: state.cases, events: state.events,
+        todos: state.todos, ledger: state.ledger,
+        confirmations: state.confirmations
+      }));
+    }catch{}
+  }
+  function loadCache(){
+    try{
+      const raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if(raw){
+        state.messages = raw.messages || [];
+        state.cases = raw.cases || [];
+        state.events = raw.events || [];
+        state.todos = raw.todos || [];
+        state.ledger = raw.ledger || [];
+        state.confirmations = raw.confirmations || [];
+        recomputeLocalCounts();
+      }
+    }catch{}
+  }
+
+  async function api(path, opts){
+    opts = opts || {};
+    const res = await fetch(path, {
+      method: opts.method || 'GET',
+      body: opts.body,
+      headers: Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {})
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function bootstrap(){
+    if(STANDALONE_MODE){
+      state.online = false;
+      loadCache();
+      renderAll();
+      return;
+    }
+    try{
+      const data = await api('/api/bootstrap?limit=60');
+      state.online = true;
+      state.messages = data.messages || [];
+      state.cases = data.cases || [];
+      state.events = data.events || [];
+      state.todos = data.todos || [];
+      state.ledger = data.ledger || [];
+      state.confirmations = data.confirmations || [];
+      state.reminders = data.reminders || { upcoming: [], pending_confirmations: [] };
+      state.budget = data.budget || state.budget;
+      state.llm = data.llm || {};
+      saveCache();
+    }catch{
+      state.online = false;
+      loadCache();
+    }
+    renderAll();
+  }
+
+  /* ===== Render Upper Half of 记录: 今日安排 + 临近期限 ===== */
+  function renderRecordAgenda(){
+    const today = todayYmd();
+    const upcoming = state.events
+      .filter(e => !e.cancelled && e.event_date && e.event_date >= today)
+      .sort((a, b) => (a.event_date + (a.event_time || '')).localeCompare(b.event_date + (b.event_time || '')));
+    const near = upcoming.filter(e => daysBetween(today, e.event_date) <= 14).slice(0, 6);
+    const panel = $('#recAgendaPanel');
+
+    if(!near.length){
+      panel.innerHTML =
+        '<div class="agenda-compact-empty">' +
+        '<span><strong style="color:var(--text)">今日安排 · 临近期限</strong>　今日无安排 · 近7天无临近期限</span>' +
+        '<button class="card-link" data-go="calendar" type="button">查看日历</button>' +
+        '</div>';
+      return;
+    }
+
+    const rowsHtml = near.map(e => {
+      const diff = daysBetween(today, e.event_date);
+      const badge = diff === 0 ? '今天' : (diff === 1 ? '明天' : (diff === 2 ? '后天' : (diff + '天后')));
+      const isUrgent = diff <= 3 || /期限/.test(e.kind || '');
+      const meta = [e.event_date + (e.event_time ? ' ' + e.event_time : ''), e.case_title, e.case_court].filter(Boolean).join(' · ');
+      return '<div class="agenda-row">' +
+        '<div class="agenda-row-main">' +
+        '<div class="agenda-row-t">' + esc(e.title) + '</div>' +
+        '<div class="agenda-row-m">' + esc(meta) + '</div>' +
+        '</div>' +
+        '<span class="tag ' + (isUrgent ? 'urgent' : '') + '">' + esc(badge) + '</span>' +
+        '</div>';
+    }).join('');
+
+    panel.innerHTML =
+      '<div class="agenda-head">' +
+      '<div class="agenda-title">今日安排与临近期限 <span class="tag muted">' + near.length + ' 项</span></div>' +
+      '<button class="card-link" data-go="calendar" type="button">日历</button>' +
+      '</div>' +
+      '<div class="agenda-list">' + rowsHtml + '</div>';
+  }
+
+  /* ===== Fix #3: Full Structured Archive Echo inside Every Message Bubble ===== */
+  function renderArchiveEcho(m){
+    const ex = (m.extracted && typeof m.extracted === 'object') ? m.extracted : {};
+    const msgEvents = state.events.filter(e => e.message_id === m.id && !e.cancelled);
+    const evList = msgEvents.length ? msgEvents : (Array.isArray(ex.events) ? ex.events : []);
+    const caseTitle = m.case_title || (m.case_id ? ((state.cases.find(c => c.id === m.case_id) || {}).title || '') : '');
+    const court = ex.court || (m.case_id ? ((state.cases.find(c => c.id === m.case_id) || {}).court || '') : '');
+    const party = ex.party || (Array.isArray(ex.contact_candidates) && ex.contact_candidates[0]) || '';
+    const cause = ex.cause || '';
+    const cat = m.category && m.category !== '待归类' && m.category !== '查询' ? m.category : '';
+    const fin = ex.financial && ex.financial.nature && ex.financial.nature !== 'none' ? ex.financial : null;
+    const todos = Array.isArray(ex.todos) ? ex.todos : [];
+
+    const rows = [];
+    if(caseTitle){
+      rows.push('<div class="echo-row"><span class="echo-k">案件</span><span class="echo-v">' +
+        (m.case_id ? '<button class="echo-case-btn" data-open-case="' + esc(m.case_id) + '" type="button">' + esc(caseTitle) + '</button>' : esc(caseTitle)) +
+        '</span></div>');
+    }
+    if(court){
+      rows.push('<div class="echo-row"><span class="echo-k">法院</span><span class="echo-v">' + esc(court) + '</span></div>');
+    }
+    if(party){
+      rows.push('<div class="echo-row"><span class="echo-k">当事人</span><span class="echo-v">' + esc(party) + '</span></div>');
+    }
+    if(cause || cat){
+      const causeText = cause ? (cause + (cat ? '（' + cat + '）' : '')) : cat;
+      rows.push('<div class="echo-row"><span class="echo-k">案由</span><span class="echo-v">' + esc(causeText) + '</span></div>');
+    }
+    if(evList.length){
+      const pills = evList.map(ev =>
+        '<span class="echo-ev-pill"><b>' + esc(ev.kind || '日程') + '</b>' + esc(ev.event_date || '') + (ev.event_time ? ' ' + esc(ev.event_time) : '') + '</span>'
+      ).join('');
+      rows.push('<div class="echo-row"><span class="echo-k">事项</span><div class="echo-events">' + pills + '</div></div>');
+    }
+    if(fin && fin.amount){
+      rows.push('<div class="echo-row"><span class="echo-k">账目</span><span class="echo-v">' + esc(fin.note || fmtMoney(fin.amount)) + '</span></div>');
+    }
+    if(todos.length){
+      rows.push('<div class="echo-row"><span class="echo-k">待办</span><span class="echo-v">' + esc(todos.map(x => x.title).join('；')) + '</span></div>');
+    }
+    if(!rows.length) return '';
+    return '<div class="echo-box">' + rows.join('') + '</div>';
+  }
+
+  function renderConfirmInline(cf){
+    const kind = cf.action_type || cf.kind || '';
+    const promptText = cf.summary || cf.prompt || '请确认此项变更';
+    return '<div class="conf-box">' +
+      '<div class="conf-q">' + esc(promptText) + '</div>' +
+      '<div class="conf-btns">' +
+      '<button class="btn-pri" data-conf-approve="' + esc(cf.id) + '" data-conf-kind="' + esc(kind) + '" type="button">确认</button>' +
+      '<button class="btn-sec" data-conf-reject="' + esc(cf.id) + '" type="button">取消</button>' +
+      '</div></div>';
+  }
+
+  function renderRecord(){
+    renderRecordAgenda();
+    const stream = $('#recStream');
+    const confByMsg = new Map();
+    for(const cf of (state.confirmations || [])){
+      if(cf.message_id){
+        const arr = confByMsg.get(cf.message_id) || [];
+        arr.push(cf);
+        confByMsg.set(cf.message_id, arr);
+      }
+    }
+
+    if(!state.messages.length){
+      stream.innerHTML = '<div class="empty-box">暂无记录。在下方输入或语音说出案件信息（如：张伟买卖合同纠纷，威海环翠法院，明天上午9点开庭，下周三举证期限截止），自动拆分日程并归档至记事本。</div>';
+      return;
+    }
+
+    stream.innerHTML = state.messages.map(m => {
+      const confs = confByMsg.get(m.id) || [];
+      const t = fmtTime(m.created_at);
+      const statusCls = m.status === '待确认' ? 'urgent' : 'ok';
+      const echoHtml = renderArchiveEcho(m);
+      return '<div class="msg-card" data-msg-id="' + esc(m.id) + '">' +
+        '<div class="msg-text">' + esc(m.text) + '</div>' +
+        echoHtml +
+        (m.reply_text ? '<div class="msg-reply">' + esc(m.reply_text) + '</div>' : '') +
+        confs.map(renderConfirmInline).join('') +
+        '<div class="msg-meta"><div class="msg-meta-left">' +
+        (t ? '<span>' + esc(t) + '</span>' : '') +
+        '<span class="tag ' + statusCls + '">' + esc(m.status || '已归档') + '</span>' +
+        '</div><div>' +
+        '<button class="msg-op" data-retract-msg="' + esc(m.id) + '" type="button">撤回</button>' +
+        '</div></div></div>';
+    }).join('');
+  }
+
+  /* ===== Render Overview (总览) ===== */
+  function renderOverview(){
+    const today = todayYmd();
+    const upcoming = state.events.filter(e => !e.cancelled && e.event_date >= today).slice(0, 4);
+    $('#ovTodayList').innerHTML = upcoming.length ? upcoming.map(e =>
+      '<div class="row-item"><div><div class="row-title">' + esc(e.title) + '</div><div class="row-meta">' + esc(e.event_date) + (e.event_time ? ' ' + esc(e.event_time) : '') + (e.case_court ? ' · ' + esc(e.case_court) : '') + '</div></div><span class="tag">' + esc(e.kind || '日程') + '</span></div>'
+    ).join('') : '<div class="empty-box">近期暂无开庭或期限安排</div>';
+
+    $('#ovCaseHead').textContent = '案件动态（' + state.cases.length + '）';
+    $('#ovCaseList').innerHTML = state.cases.length ? state.cases.slice(0, 4).map(c =>
+      '<button class="row-item" style="width:100%;text-align:left" data-open-case="' + esc(c.id) + '" type="button"><div><div class="row-title">' + esc(c.title) + '</div><div class="row-meta">' + esc(c.category || '待归类') + (c.court ? ' · ' + esc(c.court) : '') + ' · ' + (c.msg_count || 0) + ' 条记录</div></div></button>'
+    ).join('') : '<div class="empty-box">暂无案件文件夹</div>';
+
+    const openTodos = state.todos.filter(t => !t.done).slice(0, 4);
+    $('#ovTodoList').innerHTML = openTodos.length ? openTodos.map(t =>
+      '<div class="row-item"><div style="display:flex;gap:8px;align-items:flex-start"><button class="todo-chk" data-toggle-todo="' + esc(t.id) + '" type="button"></button><div class="row-title">' + esc(t.title) + '</div></div></div>'
+    ).join('') : '<div class="empty-box">暂无未完成待办</div>';
+
+    let recv = 0, unpaid = 0, expense = 0;
+    for(const l of state.ledger){
+      const amt = Number(l.amount || 0);
+      const nat = l.nature || l.kind || '';
+      if(nat === 'actual_income' && l.status === 'confirmed') recv += amt;
+      else if(nat === 'actual_expense' || nat === 'expense') expense += amt;
+      else unpaid += amt;
+    }
+    $('#ovLedgerBox').innerHTML =
+      '<div class="row-item"><span class="row-meta">累计已收款</span><strong style="color:var(--text)">' + fmtMoney(recv) + '</strong></div>' +
+      '<div class="row-item"><span class="row-meta">待收 / 待确认</span><strong style="color:var(--ice)">' + fmtMoney(unpaid) + '</strong></div>' +
+      '<div class="row-item"><span class="row-meta">累计支出</span><strong style="color:var(--urgent)">' + fmtMoney(expense) + '</strong></div>';
+  }
+
+  /* ===== Fix #2: Render Notepad with Synced Case Folders & Counts (0 Voice Buttons) ===== */
+  function renderNotepad(){
+    const cats = ['全部', '民事', '刑事', '行政', '非诉', '待归类'];
+    $('#npFilters').innerHTML = cats.map(c => {
+      const cnt = c === '全部' ? state.cases.length : state.cases.filter(x => (x.category || '待归类') === c).length;
+      return '<button class="fpill' + (state.npCat === c ? ' active' : '') + '" data-np-cat="' + esc(c) + '" type="button">' + esc(c) + ' ' + cnt + '</button>';
+    }).join('');
+
+    const filtered = state.npCat === '全部' ? state.cases : state.cases.filter(x => (x.category || '待归类') === state.npCat);
+    $('#npCases').innerHTML = filtered.length ? filtered.map(c =>
+      '<button class="case-card" data-open-case="' + esc(c.id) + '" type="button">' +
+      '<div class="case-title">' + esc(c.title) + '</div>' +
+      (c.court || c.case_no ? '<div class="case-meta-line">' + esc([c.court, c.case_no].filter(Boolean).join(' · ')) + '</div>' : '') +
+      '<div class="case-sum">' + esc(c.last_summary || '点击查看全部记录与日程') + '</div>' +
+      '<div class="case-foot"><span>' + esc(c.category || '待归类') + '</span><span>' + (c.msg_count || 0) + ' 条记录</span></div>' +
+      '</button>'
+    ).join('') : '<div class="empty-box" style="grid-column:1/-1">暂无案件文件夹。在「记录」页输入当事人与案由后将自动建立并归档。</div>';
+
+    const caseTodos = state.todos.filter(t => t.case_id);
+    const personalTodos = state.todos.filter(t => !t.case_id);
+    const renderTd = list => list.length ? list.map(t =>
+      '<div class="todo-item"><button class="todo-chk' + (t.done ? ' done' : '') + '" data-toggle-todo="' + esc(t.id) + '" type="button">' + (t.done ? '✓' : '') + '</button>' +
+      '<div class="todo-txt' + (t.done ? ' done' : '') + '">' + esc(t.title) + (t.due_date ? '<div style="font-size:11.5px;color:var(--text-muted)">期限：' + esc(t.due_date) + '</div>' : '') + '</div></div>'
+    ).join('') : '<div class="empty-box">暂无待办</div>';
+
+    $('#npCaseTodos').innerHTML = renderTd(caseTodos);
+    $('#npPersonalTodos').innerHTML = renderTd(personalTodos);
+  }
+
+  /* ===== Fix #4: Calendar Day Cells Show Actual Event Title Previews (NOT Dots) ===== */
+  function renderCalendar(){
+    const y = state.calYear, m = state.calMonth;
+    $('#calTitle').textContent = y + '年' + (m+1) + '月';
+    const first = new Date(y, m, 1);
+    const startDow = first.getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const prevDays = new Date(y, m, 0).getDate();
+    const today = todayYmd();
+
+    const byDate = new Map();
+    for(const e of state.events){
+      if(e.cancelled || !e.event_date) continue;
+      const arr = byDate.get(e.event_date) || [];
+      arr.push(e);
+      byDate.set(e.event_date, arr);
+    }
+
+    let cells = '';
+    for(let i = 0; i < 42; i++){
+      let cy = y, cm = m, cd, out = false;
+      if(i < startDow){ cd = prevDays - startDow + 1 + i; cm = m - 1; out = true; if(cm < 0){ cm = 11; cy--; } }
+      else if(i >= startDow + daysInMonth){ cd = i - startDow - daysInMonth + 1; cm = m + 1; out = true; if(cm > 11){ cm = 0; cy++; } }
+      else { cd = i - startDow + 1; }
+      const ymd = cy + '-' + pad(cm+1) + '-' + pad(cd);
+      const dayEvs = byDate.get(ymd) || [];
+      const cls = ['cal-cell', out ? 'out' : '', ymd === today ? 'today' : '', ymd === state.calSelected ? 'sel' : ''].filter(Boolean).join(' ');
+      const previews = dayEvs.slice(0, 2).map(ev => {
+        const isDl = /期限/.test(ev.kind || '');
+        const label = (ev.event_time ? ev.event_time + ' ' : '') + (ev.title || ev.kind || '日程');
+        return '<div class="cal-ev-preview' + (isDl ? ' deadline' : '') + '">' + esc(label) + '</div>';
+      }).join('');
+      const more = dayEvs.length > 2 ? '<div class="cal-ev-more">+' + (dayEvs.length - 2) + '</div>' : '';
+      cells += '<button class="' + cls + '" data-cal-day="' + ymd + '" type="button"><span class="cal-day-num">' + cd + '</span>' + previews + more + '</button>';
+    }
+    $('#calGrid').innerHTML = cells;
+
+    $('#calDayTitle').textContent = state.calSelected + ' 安排';
+    const selEvs = byDate.get(state.calSelected) || [];
+    $('#calDayList').innerHTML = selEvs.length ? selEvs.map(e =>
+      '<div class="row-item"><div><div class="row-title">' + esc(e.title) + '</div><div class="row-meta">' +
+      esc([e.event_time || '全天', e.kind, e.case_title, e.case_court].filter(Boolean).join(' · ')) +
+      '</div></div><span class="tag ' + (/期限/.test(e.kind || '') ? 'urgent' : '') + '">' + esc(e.kind || '日程') + '</span></div>'
+    ).join('') : '<div class="empty-box">当日暂无日程安排</div>';
+  }
+
+  /* ===== Render Ledger ===== */
+  function renderLedger(){
+    let recv = 0, unpaid = 0, expense = 0;
+    for(const l of state.ledger){
+      const amt = Number(l.amount || 0);
+      const nat = l.nature || l.kind || '';
+      if(nat === 'actual_income' && l.status === 'confirmed') recv += amt;
+      else if(nat === 'actual_expense' || nat === 'expense') expense += amt;
+      else unpaid += amt;
+    }
+    $('#ledStats').innerHTML =
+      '<div class="led-stat-card"><div class="led-stat-lbl">累计已收款</div><div class="led-stat-val">' + fmtMoney(recv) + '</div></div>' +
+      '<div class="led-stat-card"><div class="led-stat-lbl">未收 / 待确认</div><div class="led-stat-val ice">' + fmtMoney(unpaid) + '</div></div>' +
+      '<div class="led-stat-card"><div class="led-stat-lbl">已付 / 支出</div><div class="led-stat-val urgent">' + fmtMoney(expense) + '</div></div>';
+
+    $('#ledList').innerHTML = state.ledger.length ? state.ledger.map(l =>
+      '<div class="row-item"><div><div class="row-title">' + esc(l.note || '财务记录') + '</div><div class="row-meta">' +
+      esc(fmtDate(l.created_at)) + ' · ' + esc(l.status === 'pending_confirm' ? '待确认' : (l.nature === 'actual_income' ? '已收款' : (l.nature === 'actual_expense' ? '支出' : '应收'))) +
+      '</div></div><span class="tag ' + (l.nature === 'actual_expense' ? 'urgent' : '') + '">' + fmtMoney(l.amount) + '</span></div>'
+    ).join('') : '<div class="empty-box">暂无收支记录</div>';
+  }
+
+  function renderIndicators(){
+    const today = todayYmd();
+    const nearCnt = state.events.filter(e => !e.cancelled && e.event_date >= today && daysBetween(today, e.event_date) <= 7).length + (state.confirmations || []).length;
+    $('#remDot').classList.toggle('show', nearCnt > 0);
+    $('#setModeText').textContent = STANDALONE_MODE ? '离线单文件版（数据存浏览器本地 localStorage）' : (state.online ? '全栈在线版（Node.js + SQLite）' : '离线降级模式（localStorage）');
+    $('#serverSettingsFields').style.display = (STANDALONE_MODE || !state.online) ? 'none' : 'flex';
+    const b = state.budget || {};
+    $('#setBudgetMeta').textContent = (state.llm.cloud_ai_enabled ? (state.llm.model || '云端 AI') : '本地规则') + ' · ¥' + Number(b.spent_cny || 0).toFixed(2) + ' / ¥' + Number(b.budget_cny || 30);
+    $('#setCloudAi').checked = !!state.llm.cloud_ai_enabled;
+    $('#setBudget').value = b.budget_cny != null ? b.budget_cny : 30;
+    $('#setBaseUrl').value = state.llm.base_url || '';
+    $('#setModel').value = state.llm.model || '';
+  }
+
+  function renderAll(){
+    renderOverview();
+    renderRecord();
+    renderNotepad();
+    renderCalendar();
+    renderLedger();
+    renderIndicators();
+  }
+
+  /* ===== Send Message ===== */
+  async function sendMessage(text, files, source){
+    files = files || [];
+    source = source || 'text';
+    const clean = String(text || '').trim();
+    if(!clean && !files.length) return;
+
+    if(STANDALONE_MODE || !state.online){
+      localProcessMessage(clean, new Date());
+      toast('已自动拆分日程并归档');
+      return;
+    }
+
+    const tempId = 'tmp_' + Date.now();
+    state.messages.push({ id: tempId, text: clean || '[附件]', status: '处理中', category: '待归类', extracted: {}, chips: [], created_at: new Date().toISOString() });
+    renderRecord();
+
+    try{
+      const res = await api('/api/messages', { method: 'POST', body: JSON.stringify({ text: clean, files: files, source: source, client_id: tempId }) });
+      const idx = state.messages.findIndex(m => m.id === tempId);
+      if(idx >= 0) state.messages[idx].id = res.id;
+      pollMessageJob(res.id);
+    }catch{
+      state.messages = state.messages.filter(m => m.id !== tempId);
+      localProcessMessage(clean, new Date());
+      toast('网络不可用，已切换本地归档');
+    }
+  }
+
+  async function pollMessageJob(msgId){
+    if(state.pollingIds.has(msgId)) return;
+    state.pollingIds.add(msgId);
+    for(let i = 0; i < 20; i++){
+      await new Promise(r => setTimeout(r, 180));
+      try{
+        const d = await api('/api/messages/' + encodeURIComponent(msgId));
+        if(d.job && (d.job.status === 'done' || d.job.status === 'failed')){
+          await bootstrap();
+          break;
+        }
+      }catch{ break; }
+    }
+    state.pollingIds.delete(msgId);
+  }
+
+  /* ===== Real-Mic Full-Screen Voice Waveform (Clean #0B0E14, No Moon) ===== */
+  const voice = { open:false, armedAt:0, stream:null, actx:null, analyser:null, freqData:null, timeData:null, bars:new Float32Array(64), raf:null, recognition:null, finalText:'', interimText:'', cancelled:false, touchStartY:null };
+  function resizeVoiceCanvas(){
+    const cv = $('#voiceCanvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cv.clientWidth || 320, h = cv.clientHeight || 180;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function drawVoiceWave(ts){
+    if(!voice.open) return;
+    const cv = $('#voiceCanvas'), ctx = cv.getContext('2d'), w = cv.clientWidth, h = cv.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    const N = w < 480 ? 48 : 64, gap = w / N, bw = Math.max(2, gap * 0.34), mid = h / 2, t = (ts || performance.now()) / 1000;
+    let rms = 0;
+    const hasMic = !!(voice.analyser && voice.freqData && voice.timeData);
+    if(hasMic){
+      voice.analyser.getByteFrequencyData(voice.freqData);
+      voice.analyser.getByteTimeDomainData(voice.timeData);
+      let s = 0; for(let i = 0; i < voice.timeData.length; i++){ const v = (voice.timeData[i] - 128) / 128; s += v * v; }
+      rms = Math.sqrt(s / voice.timeData.length);
+    }
+    const testLvl = typeof window.__testVoiceLevel === 'number' ? window.__testVoiceLevel : null;
+    ctx.shadowColor = 'rgba(125,211,252,0.45)'; ctx.shadowBlur = 10;
+    for(let i = 0; i < N; i++){
+      const normX = (i + 0.5) / N, edge = Math.pow(Math.sin(Math.PI * normX), 1.35);
+      let target = 0.018;
+      if(hasMic){
+        const dc = Math.abs(normX - 0.5) * 2;
+        const idx = Math.min(voice.freqData.length - 1, Math.floor(dc * voice.freqData.length * 0.55) + 1);
+        const en = Math.min(1, (voice.freqData[idx] / 255) * 1.15 + rms * 1.8);
+        target = en > 0.04 ? en : (0.016 + 0.008 * Math.sin(t * 1.6 + i * 0.25));
+      }else if(testLvl !== null){
+        target = Math.max(0.018, Math.min(1, testLvl * (0.42 + 0.58 * Math.abs(Math.sin(t * 4.2 + i * 0.36) * Math.cos(t * 2.1 - i * 0.19)))));
+      }else{
+        target = 0.016 + 0.006 * Math.sin(t * 1.4 + i * 0.2);
+      }
+      const prev = voice.bars[i] || 0.018;
+      const smooth = target > prev ? prev * 0.52 + target * 0.48 : prev * 0.84 + target * 0.16;
+      voice.bars[i] = smooth;
+      const halfH = Math.max(1.5, smooth * edge * (h * 0.46));
+      const alpha = Math.min(0.96, 0.3 + smooth * 0.7) * (0.35 + 0.65 * edge);
+      const x = i * gap + gap / 2;
+      const grad = ctx.createLinearGradient(0, mid - halfH, 0, mid + halfH);
+      grad.addColorStop(0, 'rgba(125,211,252,' + (alpha * 0.75).toFixed(3) + ')');
+      grad.addColorStop(0.5, 'rgba(248,250,252,' + alpha.toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(125,211,252,' + (alpha * 0.75).toFixed(3) + ')');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(x - bw / 2, mid - halfH, bw, halfH * 2, bw / 2);
+      else ctx.rect(x - bw / 2, mid - halfH, bw, halfH * 2);
+      ctx.fill();
+    }
+    voice.raf = requestAnimationFrame(drawVoiceWave);
+  }
+  function startSpeechRec(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR) return;
+    try{
+      const rec = new SR(); rec.lang = 'zh-CN'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = ev => { let im = ''; for(let i = ev.resultIndex; i < ev.results.length; i++){ if(ev.results[i].isFinal) voice.finalText += ev.results[i][0].transcript; else im += ev.results[i][0].transcript; } voice.interimText = im; };
+      rec.onend = () => { if(voice.open && !voice.cancelled) setTimeout(() => { if(voice.open && !voice.cancelled) startSpeechRec(); }, 250); };
+      rec.start(); voice.recognition = rec;
+    }catch{}
+  }
+  async function openVoiceMode(){
+    if(voice.open) return;
+    voice.open = true; voice.cancelled = false; voice.finalText = ''; voice.interimText = ''; voice.armedAt = Date.now(); voice.bars.fill(0.018);
+    $('#voiceErr').classList.remove('show');
+    document.body.classList.add('voice-active');
+    $('#voiceStage').classList.add('open');
+    requestAnimationFrame(() => { resizeVoiceCanvas(); cancelAnimationFrame(voice.raf); voice.raf = requestAnimationFrame(drawVoiceWave); });
+    startSpeechRec();
+    try{
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('NO_MIC');
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if(!voice.open){ stream.getTracks().forEach(tr => tr.stop()); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const actx = new AC(); const src = actx.createMediaStreamSource(stream);
+      const analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.78;
+      src.connect(analyser);
+      voice.stream = stream; voice.actx = actx; voice.analyser = analyser;
+      voice.freqData = new Uint8Array(analyser.frequencyBinCount); voice.timeData = new Uint8Array(analyser.fftSize);
+    }catch{
+      if(voice.open && typeof window.__testVoiceLevel !== 'number'){
+        $('#voiceErr').textContent = '未能获取麦克风权限，请检查浏览器授权或按 Esc 退出';
+        $('#voiceErr').classList.add('show');
+      }
+    }
+  }
+  function closeVoiceMode(save){
+    if(!voice.open) return;
+    if(save && Date.now() - voice.armedAt < 400) return;
+    voice.cancelled = !save; voice.open = false; cancelAnimationFrame(voice.raf);
+    try{ if(voice.recognition) voice.recognition.stop(); }catch{}
+    try{ if(voice.stream) voice.stream.getTracks().forEach(tr => tr.stop()); }catch{}
+    try{ if(voice.actx) voice.actx.close(); }catch{}
+    voice.recognition = null; voice.stream = null; voice.actx = null; voice.analyser = null;
+    $('#voiceStage').classList.remove('open'); document.body.classList.remove('voice-active');
+    const text = (voice.finalText + ' ' + voice.interimText).replace(/\s+/g, ' ').trim();
+    if(save && text){ sendMessage(text, [], 'voice'); toast('语音已自动归档'); }
+    else if(save) toast('未识别到语音内容');
+  }
+
+  /* ===== Event Bindings ===== */
+  $('#btnBrandOverview').onclick = () => setView('overview');
+  $$('.nav-pill').forEach(b => b.onclick = () => setView(b.dataset.view));
+  document.addEventListener('click', e => {
+    const go = e.target.closest('[data-go]');
+    if(go) setView(go.dataset.go);
+  });
+
+  $('#btnVoiceMain').onclick = () => openVoiceMode();
+  $('#voiceWaveHit').onclick = () => closeVoiceMode(true);
+  $('#btnVoiceCancel').onclick = e => { e.stopPropagation(); closeVoiceMode(false); };
+  $('#voiceStage').addEventListener('touchstart', e => { if(e.touches.length === 1) voice.touchStartY = e.touches[0].clientY; }, { passive: true });
+  $('#voiceStage').addEventListener('touchend', e => { if(voice.touchStartY !== null && e.changedTouches[0].clientY - voice.touchStartY > 90) closeVoiceMode(false); voice.touchStartY = null; }, { passive: true });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      if(voice.open) closeVoiceMode(false);
+      else $$('.modal-bg.open').forEach(m => m.classList.remove('open'));
+    }
+  });
+
+  const inp = $('#msgInput'), sendBtn = $('#btnSend');
+  function syncInputUi(){
+    inp.style.height = 'auto'; inp.style.height = Math.min(92, inp.scrollHeight) + 'px';
+    sendBtn.classList.toggle('show', !!(inp.value.trim() || state.pendingFiles.length));
+  }
+  inp.addEventListener('input', syncInputUi);
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); submitInput(); } });
+  sendBtn.onclick = submitInput;
+  function submitInput(){
+    const txt = inp.value.trim(), files = state.pendingFiles.slice();
+    if(!txt && !files.length) return;
+    inp.value = ''; state.pendingFiles = []; renderFilesPreview(); syncInputUi();
+    sendMessage(txt, files, 'text');
+  }
+
+  $('#btnAttach').onclick = () => $('#fileInput').click();
+  $('#fileInput').onchange = async e => {
+    for(const f of Array.from(e.target.files || [])){
+      const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); });
+      state.pendingFiles.push({ name: f.name, mime_type: f.type, dataBase64: b64 });
+    }
+    e.target.value = ''; renderFilesPreview(); syncInputUi();
+  };
+  function renderFilesPreview(){
+    const el = $('#recFilesPreview');
+    el.classList.toggle('show', state.pendingFiles.length > 0);
+    el.innerHTML = state.pendingFiles.map((f, i) => '<span class="tag">' + esc(f.name) + ' <button data-rm-file="' + i + '" type="button" style="margin-left:4px">×</button></span>').join('');
+  }
+
+  $('#calPrev').onclick = () => { state.calMonth--; if(state.calMonth < 0){ state.calMonth = 11; state.calYear--; } renderCalendar(); };
+  $('#calNext').onclick = () => { state.calMonth++; if(state.calMonth > 11){ state.calMonth = 0; state.calYear++; } renderCalendar(); };
+  $('#calToday').onclick = () => { const d = new Date(); state.calYear = d.getFullYear(); state.calMonth = d.getMonth(); state.calSelected = todayYmd(); renderCalendar(); };
+
+  const openModal = id => $('#' + id).classList.add('open');
+  const closeModal = id => $('#' + id).classList.remove('open');
+  $$('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
+  $$('.modal-bg').forEach(bg => bg.onclick = e => { if(e.target === bg) bg.classList.remove('open'); });
+
+  $('#btnSearch').onclick = () => { openModal('modalSearch'); $('#searchInput').focus(); };
+  $('#searchInput').oninput = async e => {
+    const q = e.target.value.trim();
+    if(!q){ $('#searchResults').innerHTML = ''; return; }
+    if(STANDALONE_MODE || !state.online){
+      const cs = state.cases.filter(c => (c.title + c.court + c.case_no).indexOf(q) !== -1);
+      const ms = state.messages.filter(m => m.text.indexOf(q) !== -1);
+      $('#searchResults').innerHTML = cs.map(c => '<button class="row-item" style="width:100%;text-align:left" data-open-case="' + esc(c.id) + '" type="button"><div><div class="row-title">' + esc(c.title) + '</div><div class="row-meta">' + esc(c.court || '') + '</div></div><span class="tag">案件</span></button>').concat(ms.map(m => '<div class="row-item"><div class="row-title">' + esc(m.text) + '</div></div>')).join('') || '<div class="empty-box">未找到匹配内容</div>';
+      return;
+    }
+    try{
+      const r = await api('/api/search?q=' + encodeURIComponent(q));
+      $('#searchResults').innerHTML = (r.cases || []).map(c => '<button class="row-item" style="width:100%;text-align:left" data-open-case="' + esc(c.id) + '" type="button"><div><div class="row-title">' + esc(c.title) + '</div><div class="row-meta">' + esc(c.court || '') + '</div></div><span class="tag">案件</span></button>').concat((r.messages || []).map(m => '<div class="row-item"><div class="row-title">' + esc(m.text) + '</div></div>')).join('') || '<div class="empty-box">未找到匹配内容</div>';
+    }catch{}
+  };
+
+  $('#btnRemind').onclick = () => {
+    const today = todayYmd();
+    const near = state.events.filter(e => !e.cancelled && e.event_date >= today && daysBetween(today, e.event_date) <= 14);
+    $('#remindList').innerHTML = (state.confirmations || []).map(renderConfirmInline).join('') +
+      near.map(e => '<div class="row-item"><div><div class="row-title">' + esc(e.title) + '</div><div class="row-meta">' + esc(e.event_date + ' ' + (e.event_time || '')) + '</div></div><span class="tag urgent">' + esc(e.kind || '提醒') + '</span></div>').join('') || '<div class="empty-box">暂无临近提醒</div>';
+    openModal('modalRemind');
+  };
+
+  $('#btnSettings').onclick = () => openModal('modalSettings');
+  $('#btnSaveSettings').onclick = async () => {
+    try{
+      await api('/api/settings', { method: 'POST', body: JSON.stringify({ cloud_ai_enabled: $('#setCloudAi').checked, monthly_budget_cny: Number($('#setBudget').value || 30), llm_base_url: $('#setBaseUrl').value.trim(), llm_model: $('#setModel').value.trim() }) });
+      await bootstrap(); closeModal('modalSettings'); toast('设置已保存');
+    }catch{ toast('保存失败'); }
+  };
+
+  $('#btnExportJson').onclick = () => {
+    if(!STANDALONE_MODE && state.online){ window.open('/api/export', '_blank'); return; }
+    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), version: '3.0-standalone', cases: state.cases, messages: state.messages, events: state.events, todos: state.todos, ledger: state.ledger }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lawyer-notepad-backup-' + todayYmd() + '.json'; a.click();
+    toast('已导出本地 JSON 备份');
+  };
+  $('#btnImportJson').onclick = () => $('#importFileInput').click();
+  $('#importFileInput').onchange = async e => {
+    const f = e.target.files && e.target.files[0]; if(!f) return;
+    try{
+      const data = JSON.parse(await f.text());
+      state.cases = data.cases || []; state.messages = data.messages || []; state.events = data.events || []; state.todos = data.todos || []; state.ledger = data.ledger || [];
+      recomputeLocalCounts(); saveCache(); renderAll(); closeModal('modalSettings'); toast('已导入备份数据');
+    }catch{ toast('备份文件格式不正确'); }
+    e.target.value = '';
+  };
+  $('#btnNotifyPerm').onclick = async () => {
+    if(!('Notification' in window)) return toast('当前浏览器不支持系统通知');
+    const p = await Notification.requestPermission();
+    toast(p === 'granted' ? '已开启浏览器提醒' : '未获得通知权限');
+  };
+
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('button'); if(!t) return;
+    if(t.dataset.rmFile !== undefined){ state.pendingFiles.splice(Number(t.dataset.rmFile), 1); renderFilesPreview(); syncInputUi(); return; }
+    if(t.dataset.npCat){ state.npCat = t.dataset.npCat; renderNotepad(); return; }
+    if(t.dataset.calDay){ state.calSelected = t.dataset.calDay; renderCalendar(); return; }
+    if(t.dataset.toggleTodo){
+      if(STANDALONE_MODE || !state.online){ const td = state.todos.find(x => x.id === t.dataset.toggleTodo); if(td){ td.done = td.done ? 0 : 1; saveCache(); renderAll(); } return; }
+      try{ await api('/api/todos/' + encodeURIComponent(t.dataset.toggleTodo) + '/toggle', { method: 'POST' }); await bootstrap(); }catch{}
+      return;
+    }
+    if(t.dataset.retractMsg){
+      if(STANDALONE_MODE || !state.online){ localRetractMessage(t.dataset.retractMsg); toast('已撤回记录及关联日程'); return; }
+      try{ await api('/api/messages/' + encodeURIComponent(t.dataset.retractMsg) + '/retract', { method: 'POST' }); await bootstrap(); toast('已撤回记录及关联分类'); }catch{}
+      return;
+    }
+    if(t.dataset.confApprove){
+      try{ await api('/api/confirmations/' + encodeURIComponent(t.dataset.confApprove), { method: 'POST', body: JSON.stringify({ decision: 'approve' }) }); await bootstrap(); closeModal('modalRemind'); toast('已确认'); }catch{}
+      return;
+    }
+    if(t.dataset.confReject){
+      try{ await api('/api/confirmations/' + encodeURIComponent(t.dataset.confReject), { method: 'POST', body: JSON.stringify({ decision: 'reject' }) }); await bootstrap(); closeModal('modalRemind'); toast('已取消'); }catch{}
+      return;
+    }
+    if(t.dataset.openCase){
+      closeModal('modalSearch');
+      const cid = t.dataset.openCase;
+      if(STANDALONE_MODE || !state.online){
+        const cs = state.cases.find(c => c.id === cid); if(!cs) return;
+        const evs = state.events.filter(ev => ev.case_id === cid && !ev.cancelled);
+        const msgs = state.messages.filter(m => m.case_id === cid);
+        $('#caseDetailTitle').textContent = cs.title;
+        $('#caseDetailMeta').textContent = [cs.court, cs.case_no, cs.category].filter(Boolean).join(' · ');
+        $('#caseDetailBody').innerHTML =
+          (evs.length ? '<div style="font-size:12.5px;color:var(--text-muted)">日程（' + evs.length + '）</div>' + evs.map(ev => '<div class="row-item"><div><div class="row-title">' + esc(ev.title) + '</div><div class="row-meta">' + esc(ev.event_date + ' ' + (ev.event_time || '')) + '</div></div><span class="tag">' + esc(ev.kind) + '</span></div>').join('') : '') +
+          '<div style="font-size:12.5px;color:var(--text-muted)">归档记录（' + msgs.length + '）</div>' +
+          (msgs.length ? msgs.map(m => '<div class="row-item"><div><div class="row-title">' + esc(m.text) + '</div><div class="row-meta">' + esc(fmtDate(m.created_at) + ' ' + fmtTime(m.created_at)) + '</div></div></div>').join('') : '<div class="empty-box">暂无记录</div>');
+        openModal('modalCase'); return;
+      }
+      try{
+        const d = await api('/api/cases/' + encodeURIComponent(cid));
+        const cs = d.case || {};
+        $('#caseDetailTitle').textContent = cs.title || '案件详情';
+        $('#caseDetailMeta').textContent = [cs.court, cs.case_no, cs.category].filter(Boolean).join(' · ');
+        $('#caseDetailBody').innerHTML =
+          ((d.events && d.events.length) ? '<div style="font-size:12.5px;color:var(--text-muted)">日程（' + d.events.length + '）</div>' + d.events.map(ev => '<div class="row-item"><div><div class="row-title">' + esc(ev.title) + '</div><div class="row-meta">' + esc(ev.event_date + ' ' + (ev.event_time || '')) + '</div></div><span class="tag">' + esc(ev.kind || '日程') + '</span></div>').join('') : '') +
+          '<div style="font-size:12.5px;color:var(--text-muted)">归档记录（' + (d.messages || []).length + '）</div>' +
+          ((d.messages && d.messages.length) ? d.messages.map(m => '<div class="row-item"><div><div class="row-title">' + esc(m.text) + '</div><div class="row-meta">' + esc(fmtDate(m.created_at) + ' ' + fmtTime(m.created_at)) + '</div></div></div>').join('') : '<div class="empty-box">暂无记录</div>');
+        openModal('modalCase');
+      }catch{}
+    }
+  });
+
+  setView('record');
+  bootstrap();
+})();
+</script>
+</body>
+</html>
