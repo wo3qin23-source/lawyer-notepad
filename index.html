@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
 <meta name="theme-color" content="#0B0E14">
-<meta name="app-version" content="v2.1.0">
-<title>律师记事本 v2.1.0 · 离线单文件版</title>
+<meta name="app-version" content="v2.1.1">
+<title>律师记事本 v2.1.1 · 离线单文件版</title>
 <style>
 :root{
   --bg:#0B0E14;
@@ -322,7 +322,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   .cal-ev-preview{font-size:9.5px;line-height:1.2;padding:2px 3px;white-space:normal;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .rec-dock{width:calc(100vw - 20px);bottom:calc(10px + env(safe-area-inset-bottom))}
 }
-/* ===== v2.1.0: 记录 / 问一句 toggle, Q&A answer card, income strip, mobile menu ===== */
+/* ===== v2.1.1: 记录 / 问一句 toggle, Q&A answer card, income strip, mobile menu ===== */
 .mode-toggle{display:inline-flex;align-self:flex-start;gap:3px;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--border)}
 .mode-btn{height:28px;padding:0 13px;border-radius:999px;font-size:12.5px;color:var(--text-sub)}
 .mode-btn.active{background:var(--ice);color:var(--bg);font-weight:600}
@@ -400,6 +400,26 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   .m-back.show{display:inline-flex}
 }
 
+.qa-src-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.qa-src-btn{padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--ice);color:var(--bg)}
+.msg-card.hl-flash{animation:hlFlash 2.4s ease;border-color:var(--ice)}
+@keyframes hlFlash{0%,60%{box-shadow:0 0 0 3px rgba(125,211,252,.55);background:rgba(125,211,252,.10)}100%{box-shadow:none}}
+.voice-fallback-hint{display:none;font-size:12.5px;color:var(--ice);padding:6px 10px;border-radius:10px;background:rgba(125,211,252,.10);border:1px solid rgba(125,211,252,.25)}
+.voice-fallback-hint.show{display:block}
+.m-income-only{display:none}
+.m-income-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.m-income-card .mi-lbl{font-size:13px;color:var(--text-sub)}
+.m-income-card .mi-val{font-family:var(--font-num);font-size:30px;color:var(--text)}
+.m-income-card .mi-sub{font-size:12.5px;color:var(--text-muted)}
+@media (max-width:768px){
+  #view-ledger .led-stats, #view-ledger > .card, #view-ledger .page-sub{display:none}
+  #view-ledger .m-income-only{display:flex;flex-direction:column;gap:10px}
+}
+.m-income-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.m-income-card .mi-lbl{font-size:13px;color:var(--text-sub)}
+.m-income-card .mi-val{font-family:var(--font-num);font-size:30px;color:var(--text)}
+.m-income-card .mi-sub{font-size:12.5px;color:var(--text-muted)}
+
 </style>
 </head>
 <body>
@@ -411,7 +431,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M6 7l-2.5 6a3 3 0 0 0 5 0L6 7Z"/><path d="M18 7l-2.5 6a3 3 0 0 0 5 0L18 7Z"/><path d="M8 21h8"/></svg>
       </span>
       <span class="brand-name">律师记事本</span>
-      <span class="app-ver" id="appVersionBadge" title="当前版本">v2.1.0</span>
+      <span class="app-ver" id="appVersionBadge" title="当前版本">v2.1.1</span>
     </button>
 
     <nav class="nav-pills" aria-label="主导航">
@@ -476,6 +496,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
             <button class="mode-btn active" data-mode="record" type="button">记录</button>
             <button class="mode-btn" data-mode="ask" type="button">问一句找回</button>
           </div>
+          <div class="voice-fallback-hint" id="mVoiceHint" role="status"></div>
           <textarea class="m-entry-input" id="mInput" rows="3" placeholder="输入案件进展、开庭、举证期限、收付款，一条里多个日期会自动拆分…"></textarea>
           <div class="m-entry-actions">
             <button class="m-attach" id="btnAttachM" type="button" aria-label="添加附件" title="添加附件">
@@ -504,6 +525,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
           <button class="dock-sub-btn" id="btnAttach" type="button" aria-label="添加附件" title="添加附件">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
           </button>
+          <div class="voice-fallback-hint" id="dockVoiceHint" role="status"></div>
           <textarea class="dock-input" id="msgInput" rows="1" placeholder="输入或说出案件进展、开庭、举证期限、收付款…"></textarea>
           <button class="dock-send" id="btnSend" type="button">发送</button>
           <button class="voice-fab" id="btnVoiceMain" type="button" aria-label="语音记录" title="语音记录">
@@ -573,6 +595,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
           <div class="page-sub">已收款、未收/待确认与律所支出</div>
         </div>
       </div>
+      <div class="m-income-only" id="mIncomeOnly"></div>
       <div class="led-stats" id="ledStats"></div>
       <article class="card">
         <div class="card-head"><h2 class="card-title">收支明细</h2></div>
@@ -615,7 +638,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   <div class="modal">
     <div class="modal-head"><h2 class="modal-title">设置与数据备份</h2><button class="btn-sec" data-close="modalSettings" type="button">关闭</button></div>
     <div class="set-row" id="rowAppVersion">
-      <div><div style="font-size:13.5px;font-weight:500">版本</div><div style="font-size:12px;color:var(--text-sub)" id="setAppVersion">律师记事本 v2.1.0 · 单文件离线版</div></div>
+      <div><div style="font-size:13.5px;font-weight:500">版本</div><div style="font-size:12px;color:var(--text-sub)" id="setAppVersion">律师记事本 v2.1.1 · 单文件离线版</div></div>
     </div>
     <div class="set-row" id="rowServerMode">
       <div><div style="font-size:13.5px;font-weight:500">运行模式</div><div style="font-size:12px;color:var(--text-sub)" id="setModeText">—</div></div>
@@ -669,7 +692,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 <script>
 (function(){
   const STANDALONE_MODE = true;
-  const APP_VERSION = 'v2.1.0';
+  const APP_VERSION = 'v2.1.1';
   const UPCOMING_DAYS = 14; // 「临近期限」窗口：列表、空状态文案、提醒红点、提醒弹窗统一使用
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
@@ -880,7 +903,9 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
         continue;
       }
       const hasLaterAnchor = segs.slice(i + 1).some(x => x.anchors.length);
-      if(hasLaterAnchor && (!merged.length || parseTime(sg.text))){ pendingPrefix += sg.text; continue; }
+      const nextSeg = segs[i + 1];
+      const leadsNextDate = !!(nextSeg && nextSeg.anchors.length);
+      if(hasLaterAnchor && (!merged.length || parseTime(sg.text) || (leadsNextDate && detectEventKind(sg.text)))){ pendingPrefix += sg.text; continue; }
       if(merged.length){ merged[merged.length - 1].text += sg.text; merged[merged.length - 1].end = sg.end; }
       else pendingPrefix += sg.text;
     }
@@ -906,9 +931,14 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     const caseNoM = t.match(/[（(]\d{4}[）)][\u4e00-\u9fa5\d]{1,12}\d+号/);
     const caseNo = caseNoM ? caseNoM[0].replace(/（/g, '(').replace(/）/g, ')') : null;
     const courtM = t.match(/[\u4e00-\u9fa5]{2,16}(?:高级|中级|基层|海事|互联网|铁路运输)?(?:人民)?法院/);
-    const court = courtM ? courtM[0].replace(/^(?:在|去|到|于|向|经|由)/, '') : null;
+    let court = courtM ? courtM[0].replace(/^(?:在|去|到|于|向|经|由)/, '') : null;
+    if(!court){
+      const abM = t.match(/(?:最高法|(?:[一-龥]{1,6}?)?(?:高院|中院)|[一-龥]{1,6}?市[一-龥]{1,4}区法院)/);
+      if(abM) court = abM[0].replace(/^(?:在|去|到|于|向|经|由|明天|后天|今天|上午|下午|的|点|分|半)/, '');
+    }
     const causeM = t.match(/((?:建设工程施工|民间借贷|买卖合同|借款合同|租赁合同|劳动争议|离婚|股权转让|物业服务|金融借款|交通事故责任|侵权责任|合同|买卖|借款|租赁|劳动|继承|担保|保险|知识产权|侵害|名誉权|追偿权|不当得利|刑事|行政复议|行政处罚|行政)[\u4e00-\u9fa5]{0,6}?(?:纠纷|争议|案))/);
-    const cause = causeM ? causeM[1] : null;
+    let cause = causeM ? causeM[1] : null;
+    if(cause && /案$/.test(cause) && !/方案$/.test(cause)) cause = cause.replace(/一?案$/, '');
 
     const stopW = new Set(['今天','明天','后天','昨天','上午','下午','晚上','法官','对方','律师','案件','案子','合同','银行','最近','这个','那个','我们','他们','自己','一下','什么','哪些','已经','现在','结果','剩下','另外','下班','周末','民事','刑事','行政','非诉','法院','开庭','举证','上诉','提交','证据','期限']);
     const names = [];
@@ -923,6 +953,20 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
         let n = m[1];
         if(n && n.length === 3 && /^[天日晚上下午昨今明后在去到]/.test(n)) n = n.slice(1);
         if(n && n.length >= 2 && !stopW.has(n) && names.indexOf(n) === -1) names.push(n);
+      }
+    }
+    const suitM = t.match(/([一-龥]{2,4}?)诉([一-龥]{2,4}?)(?=民间借贷|买卖合同|借款合同|租赁合同|劳动争议|离婚|股权|合同|借贷|买卖|借款|租赁|劳动|侵权|继承|纠纷|争议|案|一案|[，,。\s]|$)/);
+    let suitLabel = '';
+    if(suitM){
+      const a = suitM[1].replace(/^(?:原告|关于|的)/, ''), b = suitM[2];
+      suitLabel = a + '诉' + b;
+      names.length = 0; names.push(a, b);
+    }else{
+      // 「张三案」 style reference: link to an existing case whose party is 张三
+      const refM = t.match(/(?:^|[，,。\s])([一-龥]{2,3})案(?!由)/);
+      if(refM && !names.length){
+        const hit = state.cases.find(c => (c.parties || []).indexOf(refM[1]) !== -1 || (c.title || '').indexOf(refM[1]) === 0);
+        if(hit) names.push(refM[1]);
       }
     }
     const party = names[0] || null;
@@ -949,13 +993,22 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     let caseObj = null;
     let caseCreated = false;
     let caseTitle = '';
-    if(party && cause) caseTitle = cause.indexOf(party) !== -1 ? cause : (party + cause);
+    if(suitLabel && cause) caseTitle = suitLabel + '·' + cause;
+    else if(suitLabel) caseTitle = suitLabel;
+    else if(party && cause) caseTitle = cause.indexOf(party) !== -1 ? cause : (party + cause);
     else if(party) caseTitle = party + '案件';
     else if(cause) caseTitle = cause;
     else if(caseNo) caseTitle = caseNo;
 
     if(caseTitle){
       caseObj = state.cases.find(c => (caseNo && c.case_no === caseNo) || c.title === caseTitle || (party && c.title && c.title.indexOf(party) === 0 && (!cause || c.title.indexOf(cause) !== -1)));
+      if(!caseObj && party && !cause){
+        const hits = state.cases.filter(c => (c.parties || []).indexOf(party) !== -1 || (c.title || '').indexOf(party) !== -1);
+        if(hits.length === 1) caseObj = hits[0];
+      }
+      if(caseObj && !caseCreated){
+        for(const n of names){ caseObj.parties = caseObj.parties || []; if(caseObj.parties.indexOf(n) === -1) caseObj.parties.push(n); }
+      }
       if(caseObj){
         caseObj.last_activity_at = nowIso;
         caseObj.last_summary = t.slice(0, 80);
@@ -997,10 +1050,14 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     // Financial extraction
     let fin = { nature: 'none', amount: null };
     if(!/(没收到|未收到|没到账|未到账|还没给|未给|答应.*付|承诺.*付)/.test(t)){
-      const incM = t.match(/(?:收到|到账|实收|已收|转来|打来).{0,10}?([零一二两三四五六七八九十百千万\d\.]+)\s*(?:元|块)/);
+      const incM = t.match(/(?:收到|到账|实收|已收|转来|打来|收).{0,10}?([零一二两三四五六七八九十百千\d\.]+)\s*(万|千)?\s*(?:元|块)?(?=$|[，,。；;\s])/) || t.match(/(?:收到|到账|实收|已收|转来|打来).{0,10}?([零一二两三四五六七八九十百千万\d\.]+)\s*(?:元|块)/);
+      if(incM && !incM[2] && !/(?:元|块)/.test(incM[0]) && !/万|千/.test(incM[1])) { /* bare number without unit: ignore */ incM = null; }
       if(incM){
-        const amt = parseCnNum(incM[1]);
-        fin = { nature: 'actual_income', amount: amt, note: '收到款项 ¥' + amt };
+        let amt = parseCnNum(incM[1]);
+        if(incM[2] === '万' && !/万/.test(incM[1])) amt = amt * 10000;
+        if(incM[2] === '千' && !/千/.test(incM[1])) amt = amt * 1000;
+        const what = /律师费|代理费/.test(t) ? '律师费' : (/诉讼费/.test(t) ? '诉讼费退费' : '款项');
+        fin = { nature: 'actual_income', amount: amt, note: '收到' + what + ' ¥' + Number(amt).toLocaleString('zh-CN') };
         state.ledger.unshift({ id: 'lg_' + Date.now(), message_id: msgId, case_id: caseObj ? caseObj.id : null, amount: amt, nature: 'actual_income', status: 'confirmed', note: fin.note, created_at: nowIso });
       }
     }
@@ -1013,12 +1070,12 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
       }
     }
 
-    const extracted = { case_no: caseNo, party: party, cause: cause, court: court, category: category, events: evs, financial: fin, todos: [] };
+    const extracted = { case_no: caseNo, party: party, parties: names.slice(), suit: suitLabel, cause: cause, court: court, category: category, events: evs, financial: fin, todos: [] };
     state.messages.push({ id: msgId, text: t, status: '已归档', intent: 'record', category: category, case_id: caseObj ? caseObj.id : null, case_title: caseObj ? caseObj.title : '', extracted: extracted, chips: [], created_at: nowIso });
     recomputeLocalCounts();
     saveCache();
     renderAll();
-    return { personal: false, todos: 0, events: evs.length, caseTitle: caseObj ? caseObj.title : '', caseCreated: caseCreated };
+    return { personal: false, todos: 0, events: evs.length, caseTitle: caseObj ? caseObj.title : '', caseCreated: caseCreated, income: fin.nature === 'actual_income' ? fin.amount : null, linkedCaseTitle: caseObj ? caseObj.title : '' };
   }
 
   function recomputeLocalCounts(){
@@ -1182,6 +1239,15 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     return { total, month, n };
   }
 
+  function renderMobileIncomeOnly(){
+    const el = $('#mIncomeOnly');
+    if(!el) return;
+    const inc = incomeSummary();
+    const rows = state.ledger.filter(l => l.nature === 'actual_income' && l.status !== 'pending_confirm');
+    el.innerHTML = '<div class="m-income-card"><span class="mi-lbl">收入概览 · 本月</span><span class="mi-val">' + esc(fmtMoney(inc.month)) + '</span><span class="mi-sub">累计已收款 ' + esc(fmtMoney(inc.total)) + ' · ' + inc.n + ' 笔</span></div>' +
+      (rows.length ? rows.map(l => '<div class="row-item"><div><div class="row-title">' + esc(l.note || '收入') + '</div><div class="row-meta">' + esc(fmtDate(l.created_at)) + (l.case_id ? ' · ' + esc((state.cases.find(c => c.id === l.case_id) || {}).title || '') : '') + '</div></div><span class="tag ok">' + esc(fmtMoney(l.amount)) + '</span></div>').join('') : '<div class="empty-box">暂无收入记录</div>');
+  }
+
   function renderSummaryStrip(){
     const el = $('#summaryStrip');
     if(!el) return;
@@ -1250,7 +1316,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     const evList = msgEvents.length ? msgEvents : (Array.isArray(ex.events) ? ex.events : []);
     const caseTitle = m.case_title || (m.case_id ? ((state.cases.find(c => c.id === m.case_id) || {}).title || '') : '');
     const court = ex.court || (m.case_id ? ((state.cases.find(c => c.id === m.case_id) || {}).court || '') : '');
-    const party = ex.party || (Array.isArray(ex.contact_candidates) && ex.contact_candidates[0]) || '';
+    const party = (Array.isArray(ex.parties) && ex.parties.length > 1) ? ex.parties.join('、') : (ex.party || (Array.isArray(ex.contact_candidates) && ex.contact_candidates[0]) || '');
     const cause = ex.cause || '';
     const cat = m.category && m.category !== '待归类' && m.category !== '查询' ? m.category : '';
     const fin = ex.financial && ex.financial.nature && ex.financial.nature !== 'none' ? ex.financial : null;
@@ -1302,6 +1368,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   function renderRecord(){
     renderRecordAgenda();
     renderSummaryStrip();
+    renderMobileIncomeOnly();
     const stream = $('#recStream');
     const confByMsg = new Map();
     for(const cf of (state.confirmations || [])){
@@ -1511,14 +1578,15 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     const parts = [];
     if(r.events >= 2) parts.push('已拆分为 ' + r.events + ' 条日程');
     else if(r.events === 1) parts.push('已记录 1 条日程');
+    if(r.income != null) parts.push('已记录收入 ' + fmtMoney(r.income));
     if(r.caseTitle) parts.push((r.caseCreated ? '已新建案件「' : '已归档到案件「') + r.caseTitle + '」');
-    if(!parts.length) return '已归档，未识别到日期日程或案件';
-    if(!r.events) parts.unshift('已归档，未识别到日期日程');
+    if(!parts.length) return '已归档，未识别到日期日程、收入或案件';
+    if(!r.events && r.income == null) parts.unshift('已归档，未识别到日期日程');
     return parts.join('，');
   }
 
 
-  /* ===== v2.1.0 问一句找回 (local Q&A, never fabricates) ===== */
+  /* ===== v2.1.1 问一句找回 (local Q&A, never fabricates) ===== */
   function isQuestionText(t){
     const s = String(t || '').trim();
     if(/[?？]\s*$/.test(s)) return true;
@@ -1649,12 +1717,17 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
       res.found = true;
       if(hasSubject && kindAsked.length === 1 && !range){
         const e = list[0];
-        res.title = subjLabel + ' ' + what + '：' + e.event_date + (e.event_time ? ' ' + e.event_time : '') + (list.length > 1 ? '（共 ' + list.length + ' 条，显示最近一条在前）' : '');
+        const dd = daysBetween(today, e.event_date);
+        const rel = dd === 0 ? '今天' : (dd === 1 ? '明天' : (dd === 2 ? '后天' : ''));
+        const courtTxt = e.case_court || ((cases.find(c => c.id === e.case_id) || {}).court) || '';
+        res.title = subjLabel + ' ' + what + '：' + (rel ? rel + ' ' : '') + (e.event_time ? e.event_time + '（' : '（') + e.event_date + (e.event_time ? ' ' + e.event_time : '') + '）' + (courtTxt ? ' · ' + courtTxt : '') + (list.length > 1 ? '（共 ' + list.length + ' 条，最近一条在前）' : '');
+        res.source_ids = list.map(x => x.message_id).filter((x, i, arr) => x && arr.indexOf(x) === i);
       }else{
         res.title = (range ? range.label : (hasSubject ? subjLabel : '之后')) + ' ' + what + ' 共 ' + list.length + ' 条';
       }
       res.lines = list.map(evLine);
       list.forEach(e => addCase(e.case_id));
+      if(!res.source_ids) res.source_ids = list.map(x => x.message_id).filter((x, i, arr) => x && arr.indexOf(x) === i);
       return res;
     }
 
@@ -1692,9 +1765,10 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     const lines = (a.lines || []).map(l => '<div class="qa-line">' +
       (l.case_id ? '<button class="echo-case-btn" data-open-case="' + esc(l.case_id) + '" type="button">' + esc(l.text) + '</button>' : esc(l.text)) + '</div>').join('');
     const caseBtns = (a.case_ids || []).map(id => { const c = state.cases.find(x => x.id === id); return c ? '<button class="echo-case-btn" data-open-case="' + esc(id) + '" type="button">查看案件「' + esc(c.title) + '」</button>' : ''; }).filter(Boolean).join('　');
+    const srcBtns = (a.source_ids || []).filter(id => state.messages.some(x => x.id === id)).map((id, i) => '<button class="qa-src-btn" data-jump-msg="' + esc(id) + '" type="button">查看原记录' + ((a.source_ids.length > 1) ? ' ' + (i + 1) : '') + '</button>').join('');
     return '<div class="msg-card qa-card' + (a.found ? '' : ' qa-miss') + '" data-msg-id="' + esc(m.id) + '">' +
       '<div class="qa-q">问：' + esc(m.text) + '</div>' +
-      '<div class="qa-a"><div class="qa-a-title">' + esc(a.title) + '</div>' + lines + (caseBtns ? '<div class="qa-line">' + caseBtns + '</div>' : '') + '</div>' +
+      '<div class="qa-a"><div class="qa-a-title">' + esc(a.title) + '</div>' + lines + (caseBtns ? '<div class="qa-line">' + caseBtns + '</div>' : '') + (srcBtns ? '<div class="qa-src-row">' + srcBtns + '</div>' : '') + '</div>' +
       '<div class="msg-meta"><div class="msg-meta-left"><span>' + esc(fmtTime(m.created_at)) + '</span><span class="tag ' + (a.found ? 'ok' : 'muted') + '">' + esc(m.status) + '</span></div>' +
       '<div><button class="msg-op" data-retract-msg="' + esc(m.id) + '" type="button">撤回</button></div></div></div>';
   }
@@ -1812,12 +1886,27 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     try{
       const rec = new SR(); rec.lang = 'zh-CN'; rec.continuous = true; rec.interimResults = true;
       rec.onresult = ev => { let im = ''; for(let i = ev.resultIndex; i < ev.results.length; i++){ if(ev.results[i].isFinal) voice.finalText += ev.results[i][0].transcript; else im += ev.results[i][0].transcript; } voice.interimText = im; };
+      rec.onerror = ev => { if(ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture')){ voice.recognitionFailed = true; } };
       rec.onend = () => { if(voice.open && !voice.cancelled) setTimeout(() => { if(voice.open && !voice.cancelled) startSpeechRec(); }, 250); };
       rec.start(); voice.recognition = rec;
     }catch{}
   }
+  const VOICE_FALLBACK_TEXT = '当前浏览器（如微信内置浏览器或 iOS Safari）不支持直接语音识别：请点输入框，再用键盘上的麦克风（系统输入法语音）说话，或直接打字。';
+  function speechRecognitionSupported(){
+    return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  }
+  function voiceFallbackToTyping(){
+    setView('record');
+    const mobile = window.matchMedia('(max-width:768px)').matches;
+    const el = mobile ? $('#mInput') : $('#msgInput');
+    try{ el.focus({ preventScroll: false }); }catch{ el.focus(); }
+    let hint = document.getElementById(mobile ? 'mVoiceHint' : 'dockVoiceHint');
+    if(hint){ hint.textContent = VOICE_FALLBACK_TEXT; hint.classList.add('show'); }
+    toast('此浏览器不支持语音识别，请用键盘麦克风或直接打字');
+  }
   async function openVoiceMode(){
     if(voice.open) return;
+    if(!speechRecognitionSupported()){ voiceFallbackToTyping(); return; }
     voice.open = true; voice.cancelled = false; voice.finalText = ''; voice.interimText = ''; voice.armedAt = Date.now(); voice.bars.fill(0.018);
     $('#voiceErr').classList.remove('show');
     document.body.classList.add('voice-active');
@@ -1990,6 +2079,20 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
       try{ await api('/api/confirmations/' + encodeURIComponent(t.dataset.confReject), { method: 'POST', body: JSON.stringify({ decision: 'reject' }) }); await bootstrap(); closeModal('modalRemind'); toast('已取消'); }catch{}
       return;
     }
+    if(t.dataset.jumpMsg){
+      const target = document.querySelector('.msg-card[data-msg-id="' + t.dataset.jumpMsg + '"]');
+      if(!target){ toast('原记录已被撤回，无法定位'); return; }
+      setView('record');
+      $$('.msg-card.hl-flash').forEach(x => x.classList.remove('hl-flash'));
+      const sc = document.body;
+      const top = target.getBoundingClientRect().top + (sc.scrollTop || window.scrollY) - 80;
+      if(sc.scrollHeight > sc.clientHeight) sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      void target.offsetWidth;
+      target.classList.add('hl-flash');
+      setTimeout(() => target.classList.remove('hl-flash'), 2600);
+      return;
+    }
     if(t.dataset.openCase){
       closeModal('modalSearch');
       const cid = t.dataset.openCase;
@@ -2020,7 +2123,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   });
 
 
-  // v2.1.0 mode toggle, mobile entry, mobile more menu
+  // v2.1.1 mode toggle, mobile entry, mobile more menu
   $$('.mode-btn').forEach(b => b.onclick = () => setInputMode(b.dataset.mode));
   const mInp = $('#mInput');
   function submitMobile(){
