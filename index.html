@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
 <meta name="theme-color" content="#0B0E14">
-<meta name="app-version" content="v2.0.0">
-<title>律师记事本 v2.0.0 · 离线单文件版</title>
+<meta name="app-version" content="v2.1.0">
+<title>律师记事本 v2.1.0 · 离线单文件版</title>
 <style>
 :root{
   --bg:#0B0E14;
@@ -297,7 +297,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 .voice-cancel-a11y:hover{color:var(--text);background:rgba(255,255,255,.08)}
 
 .toast{
-  position:fixed;left:50%;top:62px;transform:translateX(-50%) translateY(-6px);z-index:120;
+  position:fixed;left:50%;top:62px;max-width:calc(100vw - 24px);text-align:center;transform:translateX(-50%) translateY(-6px);z-index:120;
   padding:8px 16px;border-radius:999px;font-size:13px;background:var(--card-sub);
   border:1px solid var(--border-hi);color:var(--text);opacity:0;pointer-events:none;transition:all .18s;
 }
@@ -322,6 +322,84 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   .cal-ev-preview{font-size:9.5px;line-height:1.2;padding:2px 3px;white-space:normal;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .rec-dock{width:calc(100vw - 20px);bottom:calc(10px + env(safe-area-inset-bottom))}
 }
+/* ===== v2.1.0: 记录 / 问一句 toggle, Q&A answer card, income strip, mobile menu ===== */
+.mode-toggle{display:inline-flex;align-self:flex-start;gap:3px;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--border)}
+.mode-btn{height:28px;padding:0 13px;border-radius:999px;font-size:12.5px;color:var(--text-sub)}
+.mode-btn.active{background:var(--ice);color:var(--bg);font-weight:600}
+.dock-mode-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px}
+.dock-mode-hint{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record-shell{padding-bottom:170px}
+.qa-card{border-color:rgba(125,211,252,.35)}
+.qa-q{font-size:14.5px;color:var(--text);font-weight:500}
+.qa-a{padding:10px 12px;border-radius:12px;background:rgba(125,211,252,.08);border-left:3px solid var(--ice);display:flex;flex-direction:column;gap:6px}
+.qa-a-title{font-size:14px;color:var(--text);font-weight:600}
+.qa-line{font-size:13px;color:var(--text-sub);line-height:1.55}
+.qa-line b{color:var(--text);font-weight:600}
+.qa-miss .qa-a{border-left-color:var(--text-muted);background:rgba(255,255,255,.04)}
+.summary-strip{display:none;gap:8px}
+.income-pill{
+  flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;
+  background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;
+}
+.income-pill .ip-lbl{font-size:12px;color:var(--text-sub)}
+.income-pill .ip-val{font-family:var(--font-num);font-size:17px;color:var(--text);font-variant-numeric:tabular-nums}
+.income-pill .ip-sub{font-size:11.5px;color:var(--text-muted)}
+.deadline-pill{
+  flex:1.3;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;
+  background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;
+}
+.deadline-pill .ip-lbl{font-size:12px;color:var(--text-sub)}
+.deadline-pill .ip-val{font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deadline-pill .ip-sub{font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more-btn{display:none;height:34px;padding:0 12px;border-radius:999px;align-items:center;gap:6px;color:var(--text);background:var(--card);border:1px solid var(--border-hi);font-size:13px}
+.more-sheet{position:fixed;inset:0;z-index:90;display:none;background:rgba(7,10,16,.6)}
+.more-sheet.open{display:block}
+.more-panel{
+  position:absolute;top:calc(56px + env(safe-area-inset-top));right:12px;width:min(240px,calc(100vw - 24px));
+  background:var(--card);border:1px solid var(--border-hi);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:4px;
+  box-shadow:0 16px 40px rgba(0,0,0,.55);
+}
+.more-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:11px;font-size:14.5px;color:var(--text);text-align:left}
+.more-item:hover,.more-item.active{background:var(--card-sub)}
+.more-item small{color:var(--text-muted);font-size:12px}
+.m-entry{display:none}
+.m-back{display:none;align-items:center;gap:4px;font-size:13px;color:var(--ice);align-self:flex-start;padding:2px 0}
+
+@media (max-width:768px){
+  :root{--nav-h:52px}
+  .topbar{height:var(--nav-h);padding:calc(6px + env(safe-area-inset-top)) 12px 6px;grid-template-columns:1fr auto;grid-template-rows:auto;row-gap:0}
+  .brand{grid-column:1;grid-row:1}
+  .nav-actions{grid-column:2;grid-row:1}
+  .nav-pills{display:none !important}
+  .more-btn{display:inline-flex}
+  #btnSearch,#btnRemind{display:none}
+  .m-entry{
+    display:flex;flex-direction:column;gap:10px;
+    background:var(--card);border:1px solid var(--border-hi);border-radius:18px;padding:12px;
+    box-shadow:0 10px 28px rgba(0,0,0,.35);
+  }
+  .m-entry-input{
+    width:100%;min-height:76px;max-height:160px;resize:none;padding:10px 12px;border-radius:12px;
+    background:var(--input-bg);border:1px solid var(--border);font-size:15.5px;line-height:1.5;color:var(--text);
+  }
+  .m-entry-input::placeholder{color:var(--text-muted)}
+  .m-entry-actions{display:flex;gap:8px}
+  .m-entry-actions .m-primary{
+    flex:1;height:44px;border-radius:12px;background:var(--ice);color:var(--bg);font-size:15px;font-weight:600;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .m-entry-actions .m-voice{
+    flex:1;height:44px;border-radius:12px;background:linear-gradient(145deg,var(--silver),var(--ice));color:var(--bg);
+    font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .m-entry-actions .m-attach{width:44px;height:44px;border-radius:12px;background:var(--card-sub);border:1px solid var(--border);display:grid;place-items:center;color:var(--text-sub);flex:none}
+  .summary-strip{display:flex}
+  #view-record .agenda-panel{display:none}
+  #recDock{display:none !important}
+  .record-shell{padding-bottom:20px}
+  .m-back.show{display:inline-flex}
+}
+
 </style>
 </head>
 <body>
@@ -333,7 +411,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M6 7l-2.5 6a3 3 0 0 0 5 0L6 7Z"/><path d="M18 7l-2.5 6a3 3 0 0 0 5 0L18 7Z"/><path d="M8 21h8"/></svg>
       </span>
       <span class="brand-name">律师记事本</span>
-      <span class="app-ver" id="appVersionBadge" title="当前版本">v2.0.0</span>
+      <span class="app-ver" id="appVersionBadge" title="当前版本">v2.1.0</span>
     </button>
 
     <nav class="nav-pills" aria-label="主导航">
@@ -344,6 +422,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     </nav>
 
     <div class="nav-actions">
+      <button class="more-btn" id="btnMore" type="button" aria-label="更多" aria-expanded="false">更多</button>
       <button class="icon-btn" id="btnSearch" type="button" aria-label="搜索" title="搜索">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </button>
@@ -360,6 +439,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   <main class="main-wrap">
     <!-- 1. OVERVIEW (总览) -->
     <section class="view" id="view-overview">
+      <button class="m-back" data-go="record" type="button">‹ 返回首页</button>
       <div class="ov-top">
         <div>
           <h1 class="ov-greet" id="ovGreeting">下午好，律师</h1>
@@ -390,11 +470,34 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     <!-- 2. RECORD (记录 — Upper Half: 今日安排 + 临近期限) -->
     <section class="view" id="view-record">
       <div class="record-shell">
+        <button class="m-back" id="btnMobileBack" data-go="record" type="button">‹ 返回首页</button>
+        <section class="m-entry" id="mEntry" aria-label="记录入口">
+          <div class="mode-toggle" role="tablist" aria-label="记录或提问">
+            <button class="mode-btn active" data-mode="record" type="button">记录</button>
+            <button class="mode-btn" data-mode="ask" type="button">问一句找回</button>
+          </div>
+          <textarea class="m-entry-input" id="mInput" rows="3" placeholder="输入案件进展、开庭、举证期限、收付款，一条里多个日期会自动拆分…"></textarea>
+          <div class="m-entry-actions">
+            <button class="m-attach" id="btnAttachM" type="button" aria-label="添加附件" title="添加附件">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <button class="m-primary" id="btnSendM" type="button">记一条</button>
+            <button class="m-voice" id="btnVoiceM" type="button" aria-label="语音记录">语音记录</button>
+          </div>
+        </section>
+        <div class="summary-strip" id="summaryStrip"></div>
         <section class="agenda-panel" id="recAgendaPanel"></section>
         <div class="rec-stream" id="recStream"></div>
       </div>
 
       <div class="rec-dock" id="recDock">
+        <div class="dock-mode-row">
+          <div class="mode-toggle" role="tablist" aria-label="记录或提问">
+            <button class="mode-btn active" data-mode="record" type="button">记录</button>
+            <button class="mode-btn" data-mode="ask" type="button">问一句找回</button>
+          </div>
+          <span class="dock-mode-hint" id="dockModeHint">记录：多个日期自动拆成多条日程</span>
+        </div>
         <div class="rec-files-preview" id="recFilesPreview"></div>
         <div class="rec-dock-bar">
           <input type="file" id="fileInput" multiple hidden accept="image/*,application/pdf,.txt,.doc,.docx">
@@ -412,6 +515,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 
     <!-- 3. NOTEPAD (记事本 — ZERO Voice Buttons) -->
     <section class="view" id="view-notepad">
+      <button class="m-back" data-go="record" type="button">‹ 返回首页</button>
       <div class="page-head">
         <div>
           <h1 class="page-title">记事本</h1>
@@ -436,6 +540,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 
     <!-- 4. CALENDAR (日历 — Day Cells Show Event Title Previews) -->
     <section class="view" id="view-calendar">
+      <button class="m-back" data-go="record" type="button">‹ 返回首页</button>
       <div class="page-head">
         <div>
           <h1 class="page-title" id="calTitle">日历</h1>
@@ -461,6 +566,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 
     <!-- 5. LEDGER (账目) -->
     <section class="view" id="view-ledger">
+      <button class="m-back" data-go="record" type="button">‹ 返回首页</button>
       <div class="page-head">
         <div>
           <h1 class="page-title">账目</h1>
@@ -509,7 +615,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   <div class="modal">
     <div class="modal-head"><h2 class="modal-title">设置与数据备份</h2><button class="btn-sec" data-close="modalSettings" type="button">关闭</button></div>
     <div class="set-row" id="rowAppVersion">
-      <div><div style="font-size:13.5px;font-weight:500">版本</div><div style="font-size:12px;color:var(--text-sub)" id="setAppVersion">律师记事本 v2.0.0 · 单文件离线版</div></div>
+      <div><div style="font-size:13.5px;font-weight:500">版本</div><div style="font-size:12px;color:var(--text-sub)" id="setAppVersion">律师记事本 v2.1.0 · 单文件离线版</div></div>
     </div>
     <div class="set-row" id="rowServerMode">
       <div><div style="font-size:13.5px;font-weight:500">运行模式</div><div style="font-size:12px;color:var(--text-sub)" id="setModeText">—</div></div>
@@ -544,11 +650,27 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   </div>
 </div>
 
+
+<!-- MOBILE MORE MENU -->
+<div class="more-sheet" id="moreSheet" aria-hidden="true">
+  <div class="more-panel" role="menu">
+    <button class="more-item" data-view="record" type="button" role="menuitem">首页记录<small>记录 / 问一句</small></button>
+    <button class="more-item" data-view="notepad" type="button" role="menuitem">案件文件夹<small>记事本</small></button>
+    <button class="more-item" data-view="calendar" type="button" role="menuitem">日历</button>
+    <button class="more-item" data-view="ledger" type="button" role="menuitem">账目</button>
+    <button class="more-item" data-go-search="1" type="button" role="menuitem">搜索</button>
+    <button class="more-item" data-go-remind="1" type="button" role="menuitem">提醒</button>
+    <button class="more-item" data-go-settings="1" type="button" role="menuitem">设置</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 (function(){
   const STANDALONE_MODE = true;
+  const APP_VERSION = 'v2.1.0';
+  const UPCOMING_DAYS = 14; // 「临近期限」窗口：列表、空状态文案、提醒红点、提醒弹窗统一使用
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -615,30 +737,96 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     return '';
   }
 
-  function parseDate(text, now){
+  // Date anchors: every date expression with its position, so one clause holding several dates can be split by position.
+  const DATE_ANCHOR_RE = new RegExp([
+    '(20\\d{2})\\s*[-\\/.年]\\s*(\\d{1,2})\\s*[-\\/.月]\\s*(\\d{1,2})\\s*[日号]?',
+    '(?:(下下|下|本|这)\\s*(?:个\\s*)?)?(?:周|星期|礼拜)\\s*([一二三四五六日天])',
+    '(下下|下|本|这)\\s*(?:个\\s*)?月\\s*(?:(\\d{1,2})\\s*[日号]|(底))',
+    '(?:(本|这)\\s*)?月底',
+    '(\\d{1,2})\\s*月\\s*(\\d{1,2}|[一二三四五六七八九十]{1,3})\\s*[日号]',
+    '(?<![\\d.．:：\\/\\-])(\\d{1,2})[.．](\\d{1,2})(?![\\d.．%万千百元块个件份人年月日号时分秒])',
+    '(大后天|后天|明天|明日|明早|明晨|明晚|今天|今日|今早|今晨|今晚)'
+  ].join('|'), 'g');
+
+  function findDateAnchors(text, now){
     now = now || new Date();
     const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const curMonIdx = (base.getDay() + 6) % 7;
-    const mFull = text.match(/(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})[日号]?/);
-    if(mFull) return mFull[1] + '-' + pad(mFull[2]) + '-' + pad(mFull[3]);
-    const mMd = text.match(/(\d{1,2})月(\d{1,2})[日号]/);
-    if(mMd) return base.getFullYear() + '-' + pad(mMd[1]) + '-' + pad(mMd[2]);
-    const mNm = text.match(/下个?月(\d{1,2})[日号]/);
-    if(mNm) return formatYmd(new Date(base.getFullYear(), base.getMonth() + 1, Number(mNm[1])));
-    const mTm = text.match(/本月(\d{1,2})[日号]/);
-    if(mTm) return formatYmd(new Date(base.getFullYear(), base.getMonth(), Number(mTm[1])));
-    const mNw = text.match(/下(?:周|星期)([一二三四五六日天])/);
-    if(mNw) return formatYmd(addDays(base, (7 - curMonIdx) + WEEKDAY_MAP[mNw[1]]));
-    const mTw = text.match(/(?:本|这)(?:周|星期)([一二三四五六日天])/);
-    if(mTw) return formatYmd(addDays(base, WEEKDAY_MAP[mTw[1]] - curMonIdx));
-    const mW = text.match(/(?:周|星期)([一二三四五六日天])/);
-    if(mW){ let diff = WEEKDAY_MAP[mW[1]] - curMonIdx; if(diff < 0) diff += 7; return formatYmd(addDays(base, diff)); }
-    if(/大后天/.test(text)) return formatYmd(addDays(base, 3));
-    if(/后天/.test(text)) return formatYmd(addDays(base, 2));
-    if(/明天|明日/.test(text)) return formatYmd(addDays(base, 1));
-    if(/今天|今日/.test(text)) return formatYmd(base);
-    if(/月底/.test(text)) return formatYmd(new Date(base.getFullYear(), base.getMonth() + 1, 0));
-    return null;
+    const nextWeekStart = 7 - curMonIdx; // days from today to next Monday
+    const out = [];
+    const push = (m, ymd) => { if(ymd) out.push({ start: m.index, end: m.index + m[0].length, ymd: ymd, raw: m[0] }); };
+    const mk = (y, mo, d) => {
+      if(!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return null;
+      const dt = new Date(y, mo - 1, d);
+      if(dt.getMonth() !== mo - 1) return null;
+      return formatYmd(dt);
+    };
+    const mdNoYear = (mo, d) => {
+      let ymd = mk(base.getFullYear(), mo, d);
+      if(ymd && ymd < formatYmd(base)) ymd = mk(base.getFullYear() + 1, mo, d); // cross-year rollover
+      return ymd;
+    };
+    DATE_ANCHOR_RE.lastIndex = 0;
+    let m;
+    while((m = DATE_ANCHOR_RE.exec(text)) !== null){
+      if(m[0].length === 0){ DATE_ANCHOR_RE.lastIndex++; continue; }
+      if(m[1]){                                   // YYYY-MM-DD / YYYY年M月D日
+        push(m, mk(Number(m[1]), Number(m[2]), Number(m[3])));
+      }else if(m[5]){                             // [下下|下|本|这]周X
+        const wd = WEEKDAY_MAP[m[5]];
+        const p = m[4] || '';
+        let off;
+        if(p === '下下') off = nextWeekStart + 7 + wd;
+        else if(p === '下') off = nextWeekStart + wd;
+        else if(p === '本' || p === '这') off = wd - curMonIdx;
+        else { off = wd - curMonIdx; if(off < 0) off += 7; }
+        push(m, formatYmd(addDays(base, off)));
+      }else if(m[6]){                             // 下个月X日 / 下月底 / 本月X日
+        const p = m[6];
+        const moOff = p === '下下' ? 2 : (p === '下' ? 1 : 0);
+        const first = new Date(base.getFullYear(), base.getMonth() + moOff, 1);
+        if(m[8]) push(m, formatYmd(new Date(first.getFullYear(), first.getMonth() + 1, 0)));
+        else push(m, mk(first.getFullYear(), first.getMonth() + 1, Number(m[7])));
+      }else if(/月底$/.test(m[0])){               // 月底 / 本月底
+        push(m, formatYmd(new Date(base.getFullYear(), base.getMonth() + 1, 0)));
+      }else if(m[10]){                            // M月D日
+        const d = /^\d+$/.test(m[11]) ? Number(m[11]) : parseCnNum(m[11]);
+        push(m, mdNoYear(Number(m[10]), d));
+      }else if(m[12]){                            // M.D
+        push(m, mdNoYear(Number(m[12]), Number(m[13])));
+      }else if(m[14]){                            // 今天/明天/后天/大后天/明早…
+        const w = m[14];
+        const off = /^大后天/.test(w) ? 3 : (/^后天/.test(w) ? 2 : (/^明/.test(w) ? 1 : 0));
+        push(m, formatYmd(addDays(base, off)));
+      }
+    }
+    return out;
+  }
+
+  function parseDate(text, now){
+    const a = findDateAnchors(String(text || ''), now);
+    return a.length ? a[0].ymd : null;
+  }
+
+  const TIME_SRC = '(上午|早上|早晨|早|中午|下午|晚上|傍晚|晚)?\\s*(?:(\\d{1,2})[:：](\\d{2})|([零一二两三四五六七八九十\\d]{1,3})\\s*[点时](?:\\s*(半)|\\s*(\\d{1,2}|[零一二两三四五六七八九十]{1,3})\\s*分?)?)';
+
+  function parseTime(text){
+    if(!text) return '';
+    const m = String(text).match(new RegExp(TIME_SRC));
+    if(!m) return '';
+    let h, min = 0;
+    if(m[2] != null){ h = Number(m[2]); min = Number(m[3]); }
+    else{
+      h = parseCnNum(m[4]);
+      if(m[5]) min = 30;
+      else if(m[6]){ const mv = /^\d+$/.test(m[6]) ? Number(m[6]) : parseCnNum(m[6]); if(mv != null) min = mv; }
+    }
+    if(h == null || h < 0 || h > 24 || min > 59) return '';
+    const ap = m[1] || '';
+    if(/^(下午|晚上|傍晚|晚)$/.test(ap) && h < 12) h += 12;
+    if(ap === '中午' && h < 11) h += 12;
+    if(h === 24) h = 0;
+    return pad(h) + ':' + pad(min);
   }
 
   function detectEventKind(cl){
@@ -647,6 +835,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     if(/上诉期限|上诉截止|上诉/.test(cl)) return '上诉期限';
     if(/答辩期限|答辩截止|答辩/.test(cl)) return '答辩期限';
     if(/提交证据|补交证据|补充证据|交证据|质证/.test(cl)) return '提交证据';
+    if(/代理词/.test(cl)) return '提交代理词';
     if(/会见|看守所/.test(cl)) return '会见';
     if(/约见|约[\u4e00-\u9fa5]{2,3}|见面|面谈/.test(cl)) return '约见当事人';
     if(/调解/.test(cl)) return '调解';
@@ -654,11 +843,61 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     if(/执行/.test(cl)) return '执行';
     if(/听证/.test(cl)) return '听证';
     if(/宣判/.test(cl)) return '宣判';
+    if(/提交|递交|补交|交材料|送材料/.test(cl)) return '提交材料';
     if(/提醒/.test(cl)) return '日程提醒';
     return null;
   }
 
+  // Split text into event segments: punctuation/connector clauses first, then each clause holding >=2 date anchors is cut at anchor positions.
+  function splitEventSegments(t, now){
+    const anchors = findDateAnchors(t, now);
+    if(!anchors.length) return [];
+    const bounds = [0];
+    const sepRe = /[，,；;。\n、]+|\s+|(?:以及|并且|同时|另外|还有|然后|和|并)/g;
+    let sm;
+    while((sm = sepRe.exec(t)) !== null){
+      const s = sm.index, e = sm.index + sm[0].length;
+      const inside = anchors.some(a => s < a.end && e > a.start);
+      if(!inside) bounds.push(e);
+    }
+    for(const a of anchors) bounds.push(a.start);
+    bounds.push(t.length);
+    const cuts = Array.from(new Set(bounds)).sort((x, y) => x - y);
+    const segs = [];
+    for(let i = 0; i < cuts.length - 1; i++){
+      const s = cuts[i], e = cuts[i + 1];
+      if(e <= s) continue;
+      segs.push({ start: s, end: e, text: t.slice(s, e), anchors: anchors.filter(a => a.start >= s && a.start < e) });
+    }
+    // Merge segments without a date into neighbours: forward into the next dated segment if they carry a time (e.g. "上午9点，明天开庭"), otherwise backward.
+    const merged = [];
+    let pendingPrefix = '';
+    for(let i = 0; i < segs.length; i++){
+      const sg = segs[i];
+      if(sg.anchors.length){
+        if(pendingPrefix){ sg.text = pendingPrefix + sg.text; sg.start -= pendingPrefix.length; pendingPrefix = ''; }
+        merged.push(sg);
+        continue;
+      }
+      const hasLaterAnchor = segs.slice(i + 1).some(x => x.anchors.length);
+      if(hasLaterAnchor && (!merged.length || parseTime(sg.text))){ pendingPrefix += sg.text; continue; }
+      if(merged.length){ merged[merged.length - 1].text += sg.text; merged[merged.length - 1].end = sg.end; }
+      else pendingPrefix += sg.text;
+    }
+    // Move a trailing time expression that directly precedes the next segment's date onto that next segment.
+    const tailTimeRe = new RegExp('(' + TIME_SRC + ')\\s*(?:在|于)?\\s*$');
+    for(let i = 0; i < merged.length - 1; i++){
+      const tm = merged[i].text.match(tailTimeRe);
+      if(tm && !parseTime(merged[i + 1].text.slice(merged[i + 1].anchors[0] ? merged[i + 1].anchors[0].end - merged[i + 1].start : 0))){
+        merged[i + 1].leadTime = tm[1];
+        merged[i].text = merged[i].text.slice(0, tm.index);
+      }
+    }
+    return merged;
+  }
+
   function localProcessMessage(text, now){
+    state.scrollToLatest = true;
     now = now || new Date();
     const t = String(text || '').trim();
     const nowIso = now.toISOString();
@@ -703,11 +942,12 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
       const todos = parts.map(p => ({ id: 'td_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), message_id: msgId, case_id: null, title: p.replace(/^(下班|记得|别忘了|晚上|明天|今天|顺便)/,'').trim() || p, due_date: null, is_personal: 1, done: 0, created_at: nowIso }));
       for(const td of todos) state.todos.unshift(td);
       state.messages.push({ id: msgId, text: t, status: '已归档', intent: 'record', category: '生活待办', case_id: null, case_title: '', extracted: { is_personal: true, todos: todos, events: [] }, chips: [{ label: '生活待办' }], created_at: nowIso });
-      saveCache(); renderAll(); return;
+      saveCache(); renderAll(); return { personal: true, todos: todos.length, events: 0, caseTitle: '', caseCreated: false };
     }
 
     // Auto-create / match case folder named 当事人+案由
     let caseObj = null;
+    let caseCreated = false;
     let caseTitle = '';
     if(party && cause) caseTitle = cause.indexOf(party) !== -1 ? cause : (party + cause);
     else if(party) caseTitle = party + '案件';
@@ -722,21 +962,29 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
         if(court && !caseObj.court) caseObj.court = court;
         if(caseNo && !caseObj.case_no) caseObj.case_no = caseNo;
       }else{
+        caseCreated = true;
         caseObj = { id: 'case_' + Date.now() + '_' + Math.random().toString(36).slice(2,5), case_no: caseNo || '', title: caseTitle, category: category, court: court || '', parties: names, last_summary: t.slice(0, 80), last_activity_at: nowIso, created_at: nowIso, msg_count: 0 };
         state.cases.unshift(caseObj);
       }
     }
 
-    // Multi-date clause splitting
-    const clauses = t.split(/[，,；;。\n、]+|\s*(?:同时|另外|以及|并且)\s*/).map(s => s.trim()).filter(Boolean);
+    // Multi-date splitting: clauses by punctuation/connectors, then by date-anchor positions inside a clause
+    const segs = splitEventSegments(t, now);
     const evs = [];
     const seen = new Set();
-    for(const cl of clauses){
-      const d = parseDate(cl, now);
-      if(!d) continue;
-      const k = detectEventKind(cl);
-      if(!k) continue;
-      const tm = parseTime(cl);
+    for(let si = 0; si < segs.length; si++){
+      const sg = segs[si];
+      const an = sg.anchors[0];
+      if(!an) continue;
+      const d = an.ymd;
+      let k = detectEventKind(sg.text);
+      if(!k && si === 0){
+        // action stated before the first date, e.g. "开庭时间定于12月30日"
+        const head = t.slice(0, sg.start);
+        k = detectEventKind(head);
+      }
+      if(!k) k = '日程';
+      const tm = parseTime(sg.text) || (sg.leadTime ? parseTime(sg.leadTime) : '');
       const key = d + '|' + tm + '|' + k;
       if(seen.has(key)) continue;
       seen.add(key);
@@ -770,6 +1018,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     recomputeLocalCounts();
     saveCache();
     renderAll();
+    return { personal: false, todos: 0, events: evs.length, caseTitle: caseObj ? caseObj.title : '', caseCreated: caseCreated };
   }
 
   function recomputeLocalCounts(){
@@ -796,6 +1045,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
   /* ===== State & Storage ===== */
   const state = {
     view: 'record',
+    inputMode: 'record',
     online: !STANDALONE_MODE,
     messages: [],
     cases: [],
@@ -839,6 +1089,20 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     $$('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
     $$('.nav-pill').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     $('#recDock').style.display = v === 'record' ? 'flex' : 'none';
+    $$('.m-back').forEach(b => b.classList.toggle('show', v !== 'record'));
+    $$('.more-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  }
+
+  function setInputMode(mode){
+    state.inputMode = mode === 'ask' ? 'ask' : 'record';
+    $$('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.inputMode));
+    const ask = state.inputMode === 'ask';
+    $('#msgInput').placeholder = ask ? '问一句直接给答案，如：张伟什么时候开庭？下周有哪些期限？本月收入多少？' : '输入或说出案件进展、开庭、举证期限、收付款…';
+    $('#mInput').placeholder = ask ? '问一句直接给答案，如：张伟什么时候开庭？' : '输入案件进展、开庭、举证期限、收付款，一条里多个日期会自动拆分…';
+    $('#btnSend').textContent = ask ? '提问' : '发送';
+    $('#btnSendM').textContent = ask ? '问一句' : '记一条';
+    $('#btnVoiceM').textContent = ask ? '语音提问' : '语音记录';
+    $('#dockModeHint').textContent = ask ? '提问：只查本地记录，不新增归档' : '记录：多个日期自动拆成多条日程';
   }
 
   const LS_KEY = STANDALONE_MODE ? 'lawyer_notepad_standalone_v3' : 'lawyer_notepad_v3_cache';
@@ -905,19 +1169,53 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     renderAll();
   }
 
+  function incomeSummary(){
+    const now = new Date();
+    const ym = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+    let total = 0, month = 0, n = 0;
+    for(const l of state.ledger){
+      if(l.nature !== 'actual_income' || l.status === 'pending_confirm') continue;
+      const amt = Number(l.amount || 0);
+      total += amt; n++;
+      if(fmtDate(l.created_at).slice(0, 7) === ym) month += amt;
+    }
+    return { total, month, n };
+  }
+
+  function renderSummaryStrip(){
+    const el = $('#summaryStrip');
+    if(!el) return;
+    const today = todayYmd();
+    const near = state.events
+      .filter(e => !e.cancelled && e.event_date && e.event_date >= today && daysBetween(today, e.event_date) <= UPCOMING_DAYS)
+      .sort((a, b) => (a.event_date + (a.event_time || '')).localeCompare(b.event_date + (b.event_time || '')));
+    const todayCnt = near.filter(e => e.event_date === today).length;
+    const inc = incomeSummary();
+    let dlMain, dlSub;
+    if(!near.length){ dlMain = '近' + UPCOMING_DAYS + '天无临近期限'; dlSub = '今日无安排'; }
+    else{
+      const e = near[0];
+      dlMain = near.length + ' 项 · 今日 ' + todayCnt + ' 项';
+      dlSub = '最近：' + e.event_date + (e.event_time ? ' ' + e.event_time : '') + ' ' + e.title;
+    }
+    el.innerHTML =
+      '<button class="deadline-pill" data-go="calendar" type="button"><span class="ip-lbl">今日安排 · 近' + UPCOMING_DAYS + '天临近期限</span><span class="ip-val">' + esc(dlMain) + '</span><span class="ip-sub">' + esc(dlSub) + '</span></button>' +
+      '<button class="income-pill" data-go="ledger" type="button"><span class="ip-lbl">收入概览</span><span class="ip-val">' + esc(fmtMoney(inc.month)) + '</span><span class="ip-sub">本月 · 累计 ' + esc(fmtMoney(inc.total)) + '</span></button>';
+  }
+
   /* ===== Render Upper Half of 记录: 今日安排 + 临近期限 ===== */
   function renderRecordAgenda(){
     const today = todayYmd();
     const upcoming = state.events
       .filter(e => !e.cancelled && e.event_date && e.event_date >= today)
       .sort((a, b) => (a.event_date + (a.event_time || '')).localeCompare(b.event_date + (b.event_time || '')));
-    const near = upcoming.filter(e => daysBetween(today, e.event_date) <= 14).slice(0, 6);
+    const near = upcoming.filter(e => daysBetween(today, e.event_date) <= UPCOMING_DAYS).slice(0, 6);
     const panel = $('#recAgendaPanel');
 
     if(!near.length){
       panel.innerHTML =
         '<div class="agenda-compact-empty">' +
-        '<span><strong style="color:var(--text)">今日安排 · 临近期限</strong>　今日无安排 · 近7天无临近期限</span>' +
+        '<span><strong style="color:var(--text)">今日安排 · 临近期限</strong>　今日无安排 · 近' + UPCOMING_DAYS + '天无临近期限</span>' +
         '<button class="card-link" data-go="calendar" type="button">查看日历</button>' +
         '</div>';
       return;
@@ -978,7 +1276,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
       const pills = evList.map(ev =>
         '<span class="echo-ev-pill"><b>' + esc(ev.kind || '日程') + '</b>' + esc(ev.event_date || '') + (ev.event_time ? ' ' + esc(ev.event_time) : '') + '</span>'
       ).join('');
-      rows.push('<div class="echo-row"><span class="echo-k">事项</span><div class="echo-events">' + pills + '</div></div>');
+      rows.push('<div class="echo-row"><span class="echo-k">事项' + (evList.length > 1 ? '（' + evList.length + '）' : '') + '</span><div class="echo-events">' + pills + '</div></div>');
     }
     if(fin && fin.amount){
       rows.push('<div class="echo-row"><span class="echo-k">账目</span><span class="echo-v">' + esc(fin.note || fmtMoney(fin.amount)) + '</span></div>');
@@ -1003,6 +1301,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 
   function renderRecord(){
     renderRecordAgenda();
+    renderSummaryStrip();
     const stream = $('#recStream');
     const confByMsg = new Map();
     for(const cf of (state.confirmations || [])){
@@ -1014,7 +1313,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     }
 
     if(!state.messages.length){
-      stream.innerHTML = '<div class="empty-box">暂无记录。在下方输入或语音说出案件信息（如：张伟买卖合同纠纷，威海环翠法院，明天上午9点开庭，下周三举证期限截止），自动拆分日程并归档至记事本。</div>';
+      stream.innerHTML = '<div class="empty-box">暂无记录。在输入框输入或语音说出案件信息（如：张伟买卖合同纠纷，威海环翠法院，明天上午9点开庭，下周三举证期限截止），自动拆分日程并归档至记事本。</div>';
       return;
     }
 
@@ -1022,6 +1321,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
       const confs = confByMsg.get(m.id) || [];
       const t = fmtTime(m.created_at);
       const statusCls = m.status === '待确认' ? 'urgent' : 'ok';
+      if(m.intent === 'query') return renderAnswerCard(m);
       const echoHtml = renderArchiveEcho(m);
       return '<div class="msg-card" data-msg-id="' + esc(m.id) + '">' +
         '<div class="msg-text">' + esc(m.text) + '</div>' +
@@ -1035,6 +1335,22 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
         '<button class="msg-op" data-retract-msg="' + esc(m.id) + '" type="button">撤回</button>' +
         '</div></div></div>';
     }).join('');
+    if(state.scrollToLatest){
+      state.scrollToLatest = false;
+      requestAnimationFrame(() => {
+        const cards = stream.querySelectorAll('.msg-card');
+        const last = cards[cards.length - 1];
+        if(!last) return;
+        const dock = $('#recDock');
+        const dockTop = (dock && getComputedStyle(dock).display !== 'none') ? dock.getBoundingClientRect().top : window.innerHeight;
+        const over = last.getBoundingClientRect().bottom - (dockTop - 12);
+        if(over > 0){
+          const sc = document.body;
+          if(sc.scrollHeight > sc.clientHeight) sc.scrollTop += over;
+          else window.scrollBy(0, over);
+        }
+      });
+    }
   }
 
   /* ===== Render Overview (总览) ===== */
@@ -1168,7 +1484,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 
   function renderIndicators(){
     const today = todayYmd();
-    const nearCnt = state.events.filter(e => !e.cancelled && e.event_date >= today && daysBetween(today, e.event_date) <= 7).length + (state.confirmations || []).length;
+    const nearCnt = state.events.filter(e => !e.cancelled && e.event_date >= today && daysBetween(today, e.event_date) <= UPCOMING_DAYS).length + (state.confirmations || []).length;
     $('#remDot').classList.toggle('show', nearCnt > 0);
     $('#setModeText').textContent = STANDALONE_MODE ? '离线单文件版（数据存浏览器本地 localStorage）' : (state.online ? '全栈在线版（Node.js + SQLite）' : '离线降级模式（localStorage）');
     $('#serverSettingsFields').style.display = (STANDALONE_MODE || !state.online) ? 'none' : 'flex';
@@ -1189,6 +1505,210 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     renderIndicators();
   }
 
+  function archiveToastText(r){
+    if(!r) return '已归档';
+    if(r.personal) return '已归档为个人事务待办 ' + r.todos + ' 条';
+    const parts = [];
+    if(r.events >= 2) parts.push('已拆分为 ' + r.events + ' 条日程');
+    else if(r.events === 1) parts.push('已记录 1 条日程');
+    if(r.caseTitle) parts.push((r.caseCreated ? '已新建案件「' : '已归档到案件「') + r.caseTitle + '」');
+    if(!parts.length) return '已归档，未识别到日期日程或案件';
+    if(!r.events) parts.unshift('已归档，未识别到日期日程');
+    return parts.join('，');
+  }
+
+
+  /* ===== v2.1.0 问一句找回 (local Q&A, never fabricates) ===== */
+  function isQuestionText(t){
+    const s = String(t || '').trim();
+    if(/[?？]\s*$/.test(s)) return true;
+    if(/^(请问|问一下|查一下|帮我查|帮我找|查询)/.test(s)) return true;
+    if(/(?:的)?(?:案子|案件|案)\s*$/.test(s) && /(法院|的案子|的案件)/.test(s) && !findDateAnchors(s, new Date()).length) return true;
+    return /(什么时候|啥时候|何时|哪天|哪一天|几号|几点|有哪些|哪些|多少|有没有|是哪个|在哪)/.test(s) && !/(收到|到账|支出|垫付)/.test(s);
+  }
+
+  function questionDateRange(q, now){
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const curMonIdx = (base.getDay() + 6) % 7;
+    const nextMon = addDays(base, 7 - curMonIdx);
+    if(/下下周/.test(q)) return { from: formatYmd(addDays(nextMon, 7)), to: formatYmd(addDays(nextMon, 13)), label: '下下周' };
+    if(/下周|下星期|下礼拜/.test(q)) return { from: formatYmd(nextMon), to: formatYmd(addDays(nextMon, 6)), label: '下周' };
+    if(/本周|这周|这个星期|本星期/.test(q)){ const st = addDays(base, -curMonIdx); return { from: formatYmd(st), to: formatYmd(addDays(st, 6)), label: '本周' }; }
+    if(/下个月|下月/.test(q)){ const st = new Date(base.getFullYear(), base.getMonth() + 1, 1); return { from: formatYmd(st), to: formatYmd(new Date(st.getFullYear(), st.getMonth() + 1, 0)), label: '下个月' }; }
+    if(/本月|这个月|当月/.test(q)){ const st = new Date(base.getFullYear(), base.getMonth(), 1); return { from: formatYmd(st), to: formatYmd(new Date(base.getFullYear(), base.getMonth() + 1, 0)), label: '本月' }; }
+    if(/大后天/.test(q)){ const d = formatYmd(addDays(base, 3)); return { from: d, to: d, label: '大后天' }; }
+    if(/后天/.test(q)){ const d = formatYmd(addDays(base, 2)); return { from: d, to: d, label: '后天' }; }
+    if(/明天|明日/.test(q)){ const d = formatYmd(addDays(base, 1)); return { from: d, to: d, label: '明天' }; }
+    if(/今天|今日/.test(q)){ const d = formatYmd(base); return { from: d, to: d, label: '今天' }; }
+    const anchors = findDateAnchors(q, now);
+    if(anchors.length){ const d = anchors[0].ymd; return { from: d, to: d, label: d }; }
+    return null;
+  }
+
+  function evLine(e){
+    const cs = e.case_title ? ' · ' + e.case_title : '';
+    const ct = e.case_court ? ' · ' + e.case_court : '';
+    return { text: e.event_date + (e.event_time ? ' ' + e.event_time : ' 全天') + ' ' + (e.title || e.kind) + cs + ct, case_id: e.case_id || null };
+  }
+
+  function answerQuestion(q, now){
+    now = now || new Date();
+    const today = formatYmd(now);
+    const cases = state.cases, events = state.events.filter(e => !e.cancelled);
+    const res = { question: q, found: false, title: '', lines: [], case_ids: [] };
+    const addCase = id => { if(id && res.case_ids.indexOf(id) === -1) res.case_ids.push(id); };
+
+    // subject: party / case / court mentioned in the question
+    const courtM = q.match(/[\u4e00-\u9fa5]{2,10}?(?:高级|中级|基层)?(?:人民)?法院/);
+    const courtKey = courtM ? courtM[0].replace(/^(请问|问一下|查一下|的)/, '') : '';
+    let matchedCases = [];
+    if(courtKey){
+      const key = courtKey.replace(/(?:人民)?法院$/, '');
+      matchedCases = cases.filter(c => (c.court || '').indexOf(key) !== -1 || state.messages.some(m => m.case_id === c.id && m.text.indexOf(key) !== -1));
+    }
+    if(!matchedCases.length){
+      matchedCases = cases.filter(c => {
+        const names = (c.parties || []).concat([String(c.title || '').slice(0, 2), String(c.title || '').slice(0, 3)]);
+        return names.some(n => n && n.length >= 2 && q.indexOf(n) !== -1) || (c.case_no && q.indexOf(c.case_no) !== -1);
+      });
+    }
+    // a name asked about that is not in any case must not fall back to other people's events
+    let unknownSubject = '';
+    if(!matchedCases.length && !courtKey){
+      const nm = q.replace(/^(请问|问一下|查一下|帮我查|帮我找|查询)/, '').match(/^([一-龥]{2,4}?)(?:的)?(?=什么时候|啥时候|何时|哪天|哪一天|几号|几点|有哪些|有没有|的案子|案件|案子|收入|开庭|举证|上诉)/);
+      if(nm && !/^(下周|本周|这周|今天|明天|后天|本月|下月|下个月|最近|下次|我们|我|哪个|哪些|所有|全部|有|还|这个|那个)/.test(nm[1])) unknownSubject = nm[1];
+    }
+    if(unknownSubject){
+      res.found = false;
+      res.title = '没有找到「' + unknownSubject + '」相关的案件或记录';
+      return res;
+    }
+    const caseIds = matchedCases.map(c => c.id);
+    const subjEvents = caseIds.length ? events.filter(e => caseIds.indexOf(e.case_id) !== -1) : events;
+    const hasSubject = matchedCases.length > 0;
+    const subjLabel = hasSubject ? matchedCases.map(c => c.title).join('、') : '';
+
+    // income / money
+    if(/(收入|收款|收了|进账|到账|赚)/.test(q) && /(多少|几|总计|合计|共)/.test(q)){
+      const range = questionDateRange(q, now);
+      let list = state.ledger.filter(l => (l.nature === 'actual_income') && l.status !== 'pending_confirm');
+      if(hasSubject) list = list.filter(l => caseIds.indexOf(l.case_id) !== -1);
+      if(range) list = list.filter(l => { const d = fmtDate(l.created_at); return d >= range.from && d <= range.to; });
+      const sum = list.reduce((a, l) => a + Number(l.amount || 0), 0);
+      res.found = list.length > 0;
+      res.title = (range ? range.label : '累计') + (subjLabel ? ' · ' + subjLabel : '') + ' 收入：' + fmtMoney(sum) + '（' + list.length + ' 笔）';
+      res.lines = list.map(l => ({ text: fmtDate(l.created_at) + ' ' + (l.note || '') + (l.case_id ? ' · ' + ((cases.find(c => c.id === l.case_id) || {}).title || '') : ''), case_id: l.case_id || null }));
+      if(!list.length) res.title = (range ? range.label : '累计') + (subjLabel ? ' · ' + subjLabel : '') + ' 没有已收款记录（¥0）';
+      return res;
+    }
+    if(/(支出|花了|垫付)/.test(q) && /(多少|几|总计|合计|共)/.test(q)){
+      const range = questionDateRange(q, now);
+      let list = state.ledger.filter(l => l.nature === 'actual_expense' || l.kind === 'expense');
+      if(hasSubject) list = list.filter(l => caseIds.indexOf(l.case_id) !== -1);
+      if(range) list = list.filter(l => { const d = fmtDate(l.created_at); return d >= range.from && d <= range.to; });
+      const sum = list.reduce((a, l) => a + Number(l.amount || 0), 0);
+      res.found = list.length > 0;
+      res.title = (range ? range.label : '累计') + ' 支出：' + fmtMoney(sum) + '（' + list.length + ' 笔）';
+      res.lines = list.map(l => ({ text: fmtDate(l.created_at) + ' ' + (l.note || ''), case_id: l.case_id || null }));
+      return res;
+    }
+
+    // court / case lookup
+    if(courtKey && !/(什么时候|何时|哪天|几点)/.test(q)){
+      res.found = matchedCases.length > 0;
+      res.title = res.found ? (courtKey + ' 相关案件 ' + matchedCases.length + ' 个') : ('没有找到「' + courtKey + '」相关案件');
+      res.lines = matchedCases.map(c => {
+        const evs = events.filter(e => e.case_id === c.id && e.event_date >= today).sort((a, b) => a.event_date.localeCompare(b.event_date));
+        return { text: c.title + (c.court ? ' · ' + c.court : '') + ' · ' + (c.msg_count || 0) + ' 条记录' + (evs.length ? ' · 下一个：' + evs[0].event_date + ' ' + evs[0].title : ''), case_id: c.id };
+      });
+      matchedCases.forEach(c => addCase(c.id));
+      return res;
+    }
+
+    // event kinds asked about
+    const kindAsked = [];
+    if(/开庭/.test(q)) kindAsked.push('开庭');
+    if(/举证/.test(q)) kindAsked.push('举证期限');
+    if(/上诉/.test(q)) kindAsked.push('上诉期限');
+    if(/答辩/.test(q)) kindAsked.push('答辩期限');
+    if(/调解/.test(q)) kindAsked.push('调解');
+    if(/会见/.test(q)) kindAsked.push('会见');
+    if(/约见/.test(q)) kindAsked.push('约见当事人');
+    const wantsDeadline = /期限|截止/.test(q) && !kindAsked.length;
+    const range = questionDateRange(q, now);
+
+    let list = subjEvents.slice();
+    if(kindAsked.length) list = list.filter(e => kindAsked.indexOf(e.kind) !== -1);
+    else if(wantsDeadline) list = list.filter(e => /期限|提交|答辩/.test(e.kind || ''));
+    if(range) list = list.filter(e => e.event_date >= range.from && e.event_date <= range.to);
+    else if(!hasSubject || /(哪些|什么时候|何时|下次|最近)/.test(q)) list = list.filter(e => e.event_date >= today);
+    list.sort((a, b) => (a.event_date + (a.event_time || '')).localeCompare(b.event_date + (b.event_time || '')));
+
+    const what = kindAsked.length ? kindAsked.join('、') : (wantsDeadline ? '期限' : '日程');
+    if(list.length){
+      res.found = true;
+      if(hasSubject && kindAsked.length === 1 && !range){
+        const e = list[0];
+        res.title = subjLabel + ' ' + what + '：' + e.event_date + (e.event_time ? ' ' + e.event_time : '') + (list.length > 1 ? '（共 ' + list.length + ' 条，显示最近一条在前）' : '');
+      }else{
+        res.title = (range ? range.label : (hasSubject ? subjLabel : '之后')) + ' ' + what + ' 共 ' + list.length + ' 条';
+      }
+      res.lines = list.map(evLine);
+      list.forEach(e => addCase(e.case_id));
+      return res;
+    }
+
+    // subject case exists but no matching events
+    if(hasSubject && !kindAsked.length && !wantsDeadline && !range){
+      res.found = true;
+      res.title = '找到案件 ' + matchedCases.length + ' 个';
+      res.lines = matchedCases.map(c => ({ text: c.title + (c.court ? ' · ' + c.court : '') + ' · ' + (c.msg_count || 0) + ' 条记录', case_id: c.id }));
+      matchedCases.forEach(c => addCase(c.id));
+      return res;
+    }
+    res.found = false;
+    res.title = '没有找到' + (hasSubject ? '「' + subjLabel + '」' : '') + (range ? range.label : '') + '的' + what + '记录';
+    if(hasSubject){
+      const msgs = state.messages.filter(m => caseIds.indexOf(m.case_id) !== -1 && m.intent !== 'query');
+      res.lines = msgs.slice(-3).map(m => ({ text: '相关记录：' + m.text, case_id: m.case_id }));
+      matchedCases.forEach(c => addCase(c.id));
+    }
+    return res;
+  }
+
+  function localAnswerQuestion(text, now){
+    now = now || new Date();
+    const t = String(text || '').trim();
+    const ans = answerQuestion(t, now);
+    state.scrollToLatest = true;
+    state.messages.push({ id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: t, status: ans.found ? '已回答' : '未找到', intent: 'query', category: '提问', case_id: null, case_title: '', extracted: {}, answer: ans, chips: [], created_at: now.toISOString() });
+    saveCache();
+    renderAll();
+    return ans;
+  }
+
+  function renderAnswerCard(m){
+    const a = m.answer || { title: '', lines: [], case_ids: [] };
+    const lines = (a.lines || []).map(l => '<div class="qa-line">' +
+      (l.case_id ? '<button class="echo-case-btn" data-open-case="' + esc(l.case_id) + '" type="button">' + esc(l.text) + '</button>' : esc(l.text)) + '</div>').join('');
+    const caseBtns = (a.case_ids || []).map(id => { const c = state.cases.find(x => x.id === id); return c ? '<button class="echo-case-btn" data-open-case="' + esc(id) + '" type="button">查看案件「' + esc(c.title) + '」</button>' : ''; }).filter(Boolean).join('　');
+    return '<div class="msg-card qa-card' + (a.found ? '' : ' qa-miss') + '" data-msg-id="' + esc(m.id) + '">' +
+      '<div class="qa-q">问：' + esc(m.text) + '</div>' +
+      '<div class="qa-a"><div class="qa-a-title">' + esc(a.title) + '</div>' + lines + (caseBtns ? '<div class="qa-line">' + caseBtns + '</div>' : '') + '</div>' +
+      '<div class="msg-meta"><div class="msg-meta-left"><span>' + esc(fmtTime(m.created_at)) + '</span><span class="tag ' + (a.found ? 'ok' : 'muted') + '">' + esc(m.status) + '</span></div>' +
+      '<div><button class="msg-op" data-retract-msg="' + esc(m.id) + '" type="button">撤回</button></div></div></div>';
+  }
+
+  function routeInput(clean){
+    const ask = state.inputMode === 'ask' || isQuestionText(clean);
+    if(ask){
+      const ans = localAnswerQuestion(clean, new Date());
+      toast(ans.found ? '已从本地记录找到答案' : '本地记录中没有找到答案');
+    }else{
+      toast(archiveToastText(localProcessMessage(clean, new Date())));
+    }
+  }
+
   /* ===== Send Message ===== */
   async function sendMessage(text, files, source){
     files = files || [];
@@ -1197,8 +1717,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     if(!clean && !files.length) return;
 
     if(STANDALONE_MODE || !state.online){
-      localProcessMessage(clean, new Date());
-      toast('已自动拆分日程并归档');
+      routeInput(clean);
       return;
     }
 
@@ -1213,8 +1732,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
       pollMessageJob(res.id);
     }catch{
       state.messages = state.messages.filter(m => m.id !== tempId);
-      localProcessMessage(clean, new Date());
-      toast('网络不可用，已切换本地归档');
+      routeInput(clean);
     }
   }
 
@@ -1333,7 +1851,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
     voice.recognition = null; voice.stream = null; voice.actx = null; voice.analyser = null;
     $('#voiceStage').classList.remove('open'); document.body.classList.remove('voice-active');
     const text = (voice.finalText + ' ' + voice.interimText).replace(/\s+/g, ' ').trim();
-    if(save && text){ sendMessage(text, [], 'voice'); toast('语音已自动归档'); }
+    if(save && text){ sendMessage(text, [], 'voice'); }
     else if(save) toast('未识别到语音内容');
   }
 
@@ -1413,7 +1931,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 
   $('#btnRemind').onclick = () => {
     const today = todayYmd();
-    const near = state.events.filter(e => !e.cancelled && e.event_date >= today && daysBetween(today, e.event_date) <= 14);
+    const near = state.events.filter(e => !e.cancelled && e.event_date >= today && daysBetween(today, e.event_date) <= UPCOMING_DAYS);
     $('#remindList').innerHTML = (state.confirmations || []).map(renderConfirmInline).join('') +
       near.map(e => '<div class="row-item"><div><div class="row-title">' + esc(e.title) + '</div><div class="row-meta">' + esc(e.event_date + ' ' + (e.event_time || '')) + '</div></div><span class="tag urgent">' + esc(e.kind || '提醒') + '</span></div>').join('') || '<div class="empty-box">暂无临近提醒</div>';
     openModal('modalRemind');
@@ -1429,7 +1947,7 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
 
   $('#btnExportJson').onclick = () => {
     if(!STANDALONE_MODE && state.online){ window.open('/api/export', '_blank'); return; }
-    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), version: '3.0-standalone', cases: state.cases, messages: state.messages, events: state.events, todos: state.todos, ledger: state.ledger }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), version: APP_VERSION, cases: state.cases, messages: state.messages, events: state.events, todos: state.todos, ledger: state.ledger }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lawyer-notepad-backup-' + todayYmd() + '.json'; a.click();
     toast('已导出本地 JSON 备份');
   };
@@ -1500,6 +2018,33 @@ body.voice-active .app{opacity:0;pointer-events:none;visibility:hidden}
       }catch{}
     }
   });
+
+
+  // v2.1.0 mode toggle, mobile entry, mobile more menu
+  $$('.mode-btn').forEach(b => b.onclick = () => setInputMode(b.dataset.mode));
+  const mInp = $('#mInput');
+  function submitMobile(){
+    const txt = mInp.value.trim();
+    if(!txt && !state.pendingFiles.length) return;
+    mInp.value = ''; state.pendingFiles = []; renderFilesPreview();
+    sendMessage(txt, [], 'text');
+  }
+  $('#btnSendM').onclick = submitMobile;
+  mInp.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); submitMobile(); } });
+  $('#btnVoiceM').onclick = () => openVoiceMode();
+  $('#btnAttachM').onclick = () => $('#fileInput').click();
+  const moreSheet = $('#moreSheet');
+  $('#btnMore').onclick = e => { e.stopPropagation(); const open = !moreSheet.classList.contains('open'); moreSheet.classList.toggle('open', open); $('#btnMore').setAttribute('aria-expanded', String(open)); };
+  moreSheet.onclick = e => {
+    const it = e.target.closest('.more-item');
+    if(!it){ moreSheet.classList.remove('open'); $('#btnMore').setAttribute('aria-expanded', 'false'); return; }
+    moreSheet.classList.remove('open'); $('#btnMore').setAttribute('aria-expanded', 'false');
+    if(it.dataset.view) setView(it.dataset.view);
+    else if(it.dataset.goSearch) openModal('modalSearch');
+    else if(it.dataset.goRemind) $('#btnRemind').click();
+    else if(it.dataset.goSettings) openModal('modalSettings');
+  };
+  setInputMode('record');
 
   setView('record');
   bootstrap();
